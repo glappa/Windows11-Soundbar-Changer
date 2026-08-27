@@ -50,6 +50,9 @@ Auswahlfenster oben rechts oder im Menue unter *Language / Sprache*.
 
 Die Sprachdatei bestimmt auch die Woerter auf der Leiste: ein Theme schreibt
 `{volume}` bzw. `{muted}`, eingesetzt wird, was in der Sprachdatei steht.
+Dasselbe Theme auf Deutsch:
+
+![Deutsch](doc/sprache-de.png)
 
 Ausfuehrlich: [LANGUAGES.md](LANGUAGES.md).
 
