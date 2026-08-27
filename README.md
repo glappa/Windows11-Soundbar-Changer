@@ -21,6 +21,10 @@ Deshalb dieses Programm.
 | `terminal-gruen` &mdash; Roehrenmonitor, Courier, alles gruen | ![](doc/terminal-gruen.png) |
 | `win11-schlicht` &mdash; dezent dunkel, falls es doch mal unauffaellig sein soll | ![](doc/win11-schlicht.png) |
 
+Stumm sieht so aus &mdash; Farbe und Text kommen aus `MuteColor` / `MuteText`:
+
+![Stumm](doc/stumm.png)
+
 ## Wie es funktioniert
 
 Die Windows-Leiste erscheint immer dann, wenn die Shell eine Lautstaerketaste
