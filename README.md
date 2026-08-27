@@ -1,38 +1,67 @@
-# Glappa Volume Bar
+# Windows11-Soundbar Changer
 
-Ersetzt die graue Lautstaerkeleiste von Windows 11 durch eine eigene, die
-sich per JSON-Datei umskinnen laesst.
+*Replaces the Windows 11 volume flyout with a skinnable one. Themes and
+languages are plain JSON files — edit, drop in, click. (Documentation below
+is in German; the program itself starts in English.)*
+
+Windows 11 zeigt beim Druck auf die Lautstaerketasten eine graue Leiste, an
+der sich **nur die Position** einstellen laesst (Einstellungen &rarr; System
+&rarr; Benachrichtigungen &rarr; "Position der Bildschirmanzeigen", ab 24H2;
+ohne diesen Schalter ueber den Registry-Wert `PositionIndex`). Groesse,
+Farben, Schrift, Anzeigedauer: nicht vorgesehen. Dieses Programm ersetzt sie
+durch eine eigene, die komplett aus einer JSON-Datei kommt.
 
 ![Glappa Neon](doc/glappa-neon.png)
 
-Windows selbst laesst an dieser Anzeige nichts einstellen ausser der
-**Position** (Einstellungen &rarr; System &rarr; Benachrichtigungen &rarr;
-"Position der Bildschirmanzeigen": unten mittig / oben links / oben mittig,
-ab 24H2; ohne diesen Schalter geht es ueber den Registry-Wert
-`PositionIndex`). Groesse, Farben, Schrift, Anzeigedauer: nicht vorgesehen.
-Deshalb dieses Programm.
+## Themes
 
-## Mitgelieferte Skins
-
-| Skin | |
+| Theme | |
 |---|---|
 | `glappa-neon` &mdash; Kloetzchen von Magenta nach Cyan, Sterne, Rasterzeilen | ![](doc/glappa-neon.png) |
-| `glappa-regler` &mdash; die Rille mit weissem Schieber vom Player auf glappa.de | ![](doc/glappa-regler.png) |
+| `glappa-regler` &mdash; Rille mit weissem Schieber, wie der Player auf glappa.de | ![](doc/glappa-regler.png) |
 | `terminal-gruen` &mdash; Roehrenmonitor, Courier, alles gruen | ![](doc/terminal-gruen.png) |
-| `win11-schlicht` &mdash; dezent dunkel, falls es doch mal unauffaellig sein soll | ![](doc/win11-schlicht.png) |
+| `vaporwave` &mdash; runde Ecken, Verlauf von Pink nach Violett | ![](doc/vaporwave.png) |
+| `bernstein-crt` &mdash; alte Bernsteinroehre mit Schieber | ![](doc/bernstein-crt.png) |
+| `win11-schlicht` &mdash; dezent dunkel, nah am Original | ![](doc/win11-schlicht.png) |
 
-Stumm sieht so aus &mdash; Farbe und Text kommen aus `MuteColor` / `MuteText`:
+Stumm sieht so aus (Farbe und Text kommen aus dem Theme bzw. der Sprache):
 
 ![Stumm](doc/stumm.png)
+
+## Theme wechseln &mdash; drei Wege
+
+1. **Auswahlfenster:** Doppelklick auf das Symbol im Infobereich. Jedes Theme
+   steht dort mit einer echten Vorschau; ein Klick stellt um.
+2. **Menue im Infobereich:** Rechtsklick &rarr; *Theme wechseln*.
+3. **Tastenkuerzel:** `Ctrl`+`Alt`+`B` schaltet zum naechsten Theme weiter
+   (in `settings.json` aenderbar oder mit `""` abschaltbar).
+
+Die Wahl wird in `settings.json` gemerkt und gilt nach dem Neustart weiter.
+Wer eine Theme-Datei bearbeitet und speichert, sieht die Aenderung **sofort**
+&mdash; das Programm schaut dem Ordner zu.
+
+Ausfuehrlich: [THEMES.md](THEMES.md).
+
+## Sprache wechseln
+
+Sprachen funktionieren genau wie Themes: eine JSON-Datei pro Sprache im
+Ordner `lang`. Mitgeliefert sind `en` (Standard) und `de`. Umschalten im
+Auswahlfenster oben rechts oder im Menue unter *Language / Sprache*.
+
+Die Sprachdatei bestimmt auch die Woerter auf der Leiste: ein Theme schreibt
+`{volume}` bzw. `{muted}`, eingesetzt wird, was in der Sprachdatei steht.
+
+Ausfuehrlich: [LANGUAGES.md](LANGUAGES.md).
 
 ## Wie es funktioniert
 
 Die Windows-Leiste erscheint immer dann, wenn die Shell eine Lautstaerketaste
 sieht. Das Programm setzt deshalb einen Tastenhaken (`WH_KEYBOARD_LL`) und
-**schluckt genau drei Tasten**: Lauter, Leiser, Stumm. Alle anderen Tasten
-laufen unveraendert durch. Die Lautstaerke stellt es danach selbst ueber die
-Windows-Audiozentrale (Core Audio / WASAPI) &mdash; in denselben Schritten,
-die Windows benutzt &mdash; und zeichnet die eigene Leiste.
+**schluckt genau drei Tasten**: Lauter, Leiser, Stumm (dazu, falls
+eingestellt, das Theme-Kuerzel). Alle anderen Tasten laufen unveraendert
+durch. Die Lautstaerke stellt es danach selbst ueber die Windows-Audiozentrale
+(Core Audio / WASAPI) &mdash; in denselben Schritten wie Windows &mdash; und
+zeichnet die eigene Leiste.
 
 Aenderungen von aussen (Lautstaerkemischer, Medientasten anderer Programme,
 Scrollrad auf der Taskleiste) merkt es durch regelmaessiges Nachsehen und
@@ -40,6 +69,9 @@ zeigt die Leiste ebenfalls an.
 
 Das Fenster ist randlos, immer obenauf, taucht in der Taskleiste nicht auf
 und ist **durchklickbar** &mdash; es faengt keine Mausklicks ab.
+
+Am System wird nichts veraendert: Ist das Programm nicht gestartet, zeigt
+Windows wieder seine eigene Leiste.
 
 ## Starten
 
@@ -58,56 +90,48 @@ dotnet run -c Release
 Automatisch mitstarten: eine Verknuepfung auf die EXE in den Autostart-Ordner
 legen &mdash; `Win`+`R`, `shell:startup`, Verknuepfung hineinziehen.
 
-Im Infobereich (unten rechts) sitzt ein kleines Symbol: Skin waehlen, Skin neu
-laden, Skin-Ordner oeffnen, beenden. Solange das Programm nicht laeuft, zeigt
-Windows wieder seine eigene Leiste &mdash; es wird nichts am System veraendert.
+Startschalter fuers Ausprobieren:
 
-## Eigenen Skin bauen
-
-Eine Datei in `skins/` kopieren, umbenennen, Werte aendern, im Infobereich
-"Skin neu laden" klicken. Farben als `#RRGGBB`, Groessen in Bildpunkten.
-
-| Feld | Bedeutung |
+| Schalter | Wirkung |
 |---|---|
-| `Background`, `BackgroundOpacity` | Flaeche und Deckkraft (0&ndash;1) |
-| `BorderColor`, `BorderThickness`, `CornerRadius` | Rahmen |
-| `FontFamily`, `FontSize` | Schrift |
-| `TitleText`, `TitleColor` | Beschriftung links |
-| `ValueColor`, `ShowPercentSign` | Prozentzahl rechts |
-| `BarStyle` | `blocks` (Kloetzchen) oder `groove` (Rille mit Schieber) |
-| `BlockCount` | Anzahl Kloetzchen bei `blocks` |
-| `FillColor`, `FillColorEnd` | Balkenfarbe; mit zweiter Farbe laeuft sie durch |
-| `EmptyColor` | leere Kloetzchen |
-| `GrooveColor`, `GrooveBorderColor`, `KnobColor` | Rille und Schieber bei `groove` |
-| `BarHeight` | Hoehe des Balkens |
-| `MuteColor`, `MuteText` | Aussehen bei stumm |
-| `Glow`, `Scanlines`, `Stars` | Neonschein, Rasterzeilen, Sternchen |
-| `Width`, `Height` | Fenstergroesse |
-| `Position` | `bottom-center`, `bottom-left`, `bottom-right`, `top-center`, `top-left`, `top-right`, `center` |
-| `OffsetX`, `OffsetY` | Abstand zur gewaehlten Ecke |
-| `VisibleMs`, `FadeMs` | Anzeigedauer und Ein-/Ausblenden |
+| `--theme <name>` | mit diesem Theme starten |
+| `--lang <name>` | mit dieser Sprache starten |
+| `--test` | Leiste beim Start einmal zeigen |
+| `--themes` | Auswahlfenster gleich oeffnen |
 
-`settings.json` neben der EXE bestimmt, welcher Skin startet:
+## settings.json
 
 ```json
 {
-  "Skin": "glappa-neon",
+  "Theme": "glappa-neon",
+  "Language": "en",
   "HookVolumeKeys": true,
   "ShowOnExternalChange": true,
-  "PollMs": 250
+  "PollMs": 250,
+  "CycleThemeHotkey": "Ctrl+Alt+B",
+  "WatchThemeFiles": true
 }
 ```
 
-`HookVolumeKeys: false` laesst die Tasten in Ruhe &mdash; dann zeigt Windows
-seine Leiste wieder mit an, und diese hier kommt zusaetzlich.
+| Feld | Bedeutung |
+|---|---|
+| `Theme` | Dateiname ohne `.json` aus dem Ordner `themes` |
+| `Language` | Dateiname ohne `.json` aus dem Ordner `lang` |
+| `HookVolumeKeys` | Lautstaerketasten abfangen. `false` laesst Windows' Leiste wieder mitkommen |
+| `ShowOnExternalChange` | Auch anzeigen, wenn ein anderes Programm die Lautstaerke aendert |
+| `PollMs` | Wie oft dafuer nachgesehen wird (Millisekunden) |
+| `CycleThemeHotkey` | Kuerzel zum Weiterschalten, z.B. `"Ctrl+Alt+B"`; `""` schaltet es ab |
+| `WatchThemeFiles` | Geaenderte Theme-Dateien sofort uebernehmen |
 
 ## Grenzen
 
-* Nur die drei Lautstaerketasten werden abgefangen. Lautstaerkeraeder an
-  Tastaturen, die stattdessen direkt am Mixer drehen, loesen die
-  Windows-Leiste weiterhin aus &mdash; die eigene Anzeige kommt dann dazu.
+* Nur die drei Lautstaerketasten werden abgefangen. Lautstaerkeraeder, die
+  direkt am Mixer drehen, loesen Windows' Leiste weiterhin aus &mdash; die
+  eigene Anzeige kommt dann zusaetzlich.
 * Die Leiste erscheint auf dem Hauptbildschirm.
-* Windows 11 (getestet auf Build 26200), .NET 8.
+* Ueber Spielen im **exklusiven Vollbild** liegt keine fremde Anzeige &mdash;
+  auch die von Windows nicht.
+* Windows 11 (entwickelt und getestet auf Build 26200), .NET 8.
 
 ## Lizenz
 

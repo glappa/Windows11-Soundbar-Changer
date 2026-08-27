@@ -1,0 +1,23 @@
+{
+  "Name": "English",
+  "Volume": "Volume",
+  "Muted": "Muted",
+  "MenuThemes": "Themes…",
+  "MenuSwitchTheme": "Switch theme",
+  "MenuNextTheme": "Next theme ({hotkey})",
+  "MenuLanguage": "Language",
+  "MenuShowBar": "Show bar",
+  "MenuOpenThemeFolder": "Open theme folder",
+  "MenuQuit": "Quit",
+  "WindowTitle": "Windows11-Soundbar Changer — Themes",
+  "WindowHint": "Click a theme — it applies right away and is remembered.",
+  "WindowActive": "active",
+  "WindowFile": "File",
+  "WindowLanguage": "Language",
+  "WindowOpenFolder": "Open theme folder",
+  "WindowReload": "Reload",
+  "WindowClose": "Close",
+  "WindowNoThemes": "No themes found. Use \"Open theme folder\" and drop a .json file in there.",
+  "HookWarning": "The volume keys could not be intercepted:\n{error}\n\nThe bar still works, but Windows shows its own one next to it.",
+  "ThemeError": "Theme \"{theme}\" could not be read:\n{error}"
+}

@@ -1,6 +1,9 @@
 {
-  "Skin": "glappa-neon",
+  "Theme": "glappa-neon",
+  "Language": "en",
   "HookVolumeKeys": true,
   "ShowOnExternalChange": true,
-  "PollMs": 250
+  "PollMs": 250,
+  "CycleThemeHotkey": "Ctrl+Alt+B",
+  "WatchThemeFiles": true
 }

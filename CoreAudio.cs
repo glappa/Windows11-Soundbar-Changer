@@ -1,6 +1,6 @@
 using System.Runtime.InteropServices;
 
-namespace GlappaVolumeBar;
+namespace Windows11SoundbarChanger;
 
 /// <summary>
 /// Der schmale Draht zur Windows-Audiozentrale (Core Audio / WASAPI).

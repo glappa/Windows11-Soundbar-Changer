@@ -1,0 +1,23 @@
+{
+  "Name": "Deutsch",
+  "Volume": "Lautstärke",
+  "Muted": "Stumm",
+  "MenuThemes": "Themes…",
+  "MenuSwitchTheme": "Theme wechseln",
+  "MenuNextTheme": "Nächstes Theme ({hotkey})",
+  "MenuLanguage": "Sprache",
+  "MenuShowBar": "Leiste zeigen",
+  "MenuOpenThemeFolder": "Theme-Ordner öffnen",
+  "MenuQuit": "Beenden",
+  "WindowTitle": "Windows11-Soundbar Changer — Themes",
+  "WindowHint": "Theme anklicken — es gilt sofort und wird gemerkt.",
+  "WindowActive": "aktiv",
+  "WindowFile": "Datei",
+  "WindowLanguage": "Sprache",
+  "WindowOpenFolder": "Theme-Ordner öffnen",
+  "WindowReload": "Neu laden",
+  "WindowClose": "Schließen",
+  "WindowNoThemes": "Keine Themes gefunden. \"Theme-Ordner öffnen\" und eine .json hineinlegen.",
+  "HookWarning": "Die Lautstärketasten ließen sich nicht abfangen:\n{error}\n\nDie Leiste zeigt trotzdem an, aber Windows blendet seine eigene daneben ein.",
+  "ThemeError": "Theme \"{theme}\" ließ sich nicht lesen:\n{error}"
+}

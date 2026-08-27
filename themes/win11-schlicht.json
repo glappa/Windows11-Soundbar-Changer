@@ -1,31 +1,28 @@
 {
-  "Name": "Schlicht (dunkel, wie Windows)",
+  "Name": "Schlicht",
+  "Description": "Dezent dunkel und rund -- nah an dem, was Windows selbst zeigt.",
   "Background": "#1F1F1F",
   "BackgroundOpacity": 0.96,
   "BorderColor": "#3A3A3A",
   "BorderThickness": 1,
   "CornerRadius": 10,
-
   "FontFamily": "Segoe UI",
   "FontSize": 13,
-  "TitleText": "Lautstaerke",
+  "TitleText": "{volume}",
   "TitleColor": "#E6E6E6",
+  "UppercaseTitle": false,
   "ValueColor": "#E6E6E6",
-
   "BarStyle": "groove",
   "FillColor": "#E8663C",
   "GrooveColor": "#3A3A3A",
   "GrooveBorderColor": "#3A3A3A",
   "KnobColor": "#FFFFFF",
   "BarHeight": 10,
-
   "MuteColor": "#E8663C",
-  "MuteText": "Stumm",
-
+  "MuteText": "{muted}",
   "Glow": false,
   "Scanlines": false,
   "Stars": false,
-
   "Width": 300,
   "Height": 80,
   "Position": "bottom-center",

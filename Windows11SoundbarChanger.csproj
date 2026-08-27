@@ -7,19 +7,30 @@
     <UseWindowsForms>true</UseWindowsForms>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <AssemblyName>GlappaVolumeBar</AssemblyName>
-    <RootNamespace>GlappaVolumeBar</RootNamespace>
-    <StartupObject>GlappaVolumeBar.Program</StartupObject>
+    <AssemblyName>Windows11SoundbarChanger</AssemblyName>
+    <RootNamespace>Windows11SoundbarChanger</RootNamespace>
+    <StartupObject>Windows11SoundbarChanger.Program</StartupObject>
     <EnableDefaultApplicationDefinition>false</EnableDefaultApplicationDefinition>
     <ApplicationIcon></ApplicationIcon>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
     <Version>1.0.0</Version>
-    <Product>Glappa Volume Bar</Product>
+    <Product>Windows11-Soundbar Changer</Product>
     <Company>glappa.de</Company>
   </PropertyGroup>
 
+  <!-- WPF und WinForms bringen dieselben Namen mit (Color, Brush, Panel,
+       Cursors ...). Die WinForms-Namensraeume fliegen deshalb aus den
+       automatischen usings; im Code stehen sie als Forms. / Drawing. da. -->
   <ItemGroup>
-    <None Update="skins\**\*.json">
+    <Using Remove="System.Drawing" />
+    <Using Remove="System.Windows.Forms" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Update="themes\**\*.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+    <None Update="lang\**\*.json">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
     <None Update="settings.json">

@@ -5,51 +5,67 @@ using Drawing = System.Drawing;
 using Forms = System.Windows.Forms;
 using Application = System.Windows.Application;
 
-namespace GlappaVolumeBar;
+namespace Windows11SoundbarChanger;
 
 /// <summary>
 /// Startpunkt: haengt sich an die Lautstaerketasten, haelt die Leiste bereit
 /// und legt ein Symbol in den Infobereich. Kein Fenster, kein Eintrag in der
 /// Taskleiste -- das Ding soll nur auftauchen, wenn die Lautstaerke sich
 /// aendert.
+///
+/// Theme und Sprache liegen als JSON-Dateien daneben und lassen sich im
+/// Auswahlfenster (Doppelklick aufs Symbol), im Menue des Infobereichs oder
+/// per Tastenkuerzel wechseln. Beides wird in settings.json gemerkt.
 /// </summary>
 internal static class Program
 {
     private static OsdWindow _osd = null!;
     private static Settings _settings = new();
+    private static Lang _lang = new();
     private static Forms.NotifyIcon? _tray;
+    private static ThemeWindow? _picker;
+    private static FileSystemWatcher? _themeWatcher;
     private static double _lastLevel = -1;
     private static bool _lastMute;
+
+    internal static string ThemeDir => Path.Combine(AppContext.BaseDirectory, "themes");
+    internal static string LangDir => Path.Combine(AppContext.BaseDirectory, "lang");
+
+    internal static Lang Language => _lang;
+    internal static string CurrentThemeId => _settings.Theme;
+    internal static string CurrentLangId => _settings.Language;
 
     [STAThread]
     public static int Main(string[] args)
     {
-        using var mutex = new Mutex(true, "GlappaVolumeBar_SingleInstance", out bool isFirst);
+        using var mutex = new Mutex(true, "Windows11SoundbarChanger_SingleInstance", out bool isFirst);
         if (!isFirst) return 0;   // laeuft schon
 
-        string baseDir = AppContext.BaseDirectory;
-        _settings = Settings.Load(Path.Combine(baseDir, "settings.json"));
-
+        _settings = Settings.Load(Path.Combine(AppContext.BaseDirectory, "settings.json"));
         for (int i = 0; i < args.Length - 1; i++)
-            if (args[i] is "--skin" or "-s") _settings.Skin = args[i + 1];
+        {
+            if (args[i] is "--theme" or "-t") _settings.Theme = args[i + 1];
+            if (args[i] is "--lang" or "-l") _settings.Language = args[i + 1];
+        }
+
+        _lang = LoadLang(_settings.Language);
 
         var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
-        _osd = new OsdWindow(LoadSkin(_settings.Skin));
+        _osd = new OsdWindow(LoadTheme(_settings.Theme), _lang);
 
         VolumeKeyHook? hook = null;
         if (_settings.HookVolumeKeys)
         {
             try
             {
-                hook = new VolumeKeyHook();
+                hook = new VolumeKeyHook(_settings.CycleThemeHotkey);
                 hook.KeyPressed += OnVolumeKey;
+                hook.CycleTheme += () => _osd.Dispatcher.BeginInvoke(CycleTheme);
             }
             catch (Exception ex)
             {
-                Forms.MessageBox.Show(
-                    "Die Lautstaerketasten liessen sich nicht abfangen:\n" + ex.Message +
-                    "\n\nDie Leiste zeigt trotzdem an, aber Windows blendet seine eigene daneben ein.",
-                    "Glappa Volume Bar", Forms.MessageBoxButtons.OK, Forms.MessageBoxIcon.Warning);
+                Forms.MessageBox.Show(Lang.Fill(_lang.HookWarning, "error", ex.Message),
+                    "Windows11-Soundbar Changer", Forms.MessageBoxButtons.OK, Forms.MessageBoxIcon.Warning);
             }
         }
 
@@ -60,14 +76,17 @@ internal static class Program
         poll.Start();
 
         _tray = BuildTray();
+        if (_settings.WatchThemeFiles) StartWatcher();
 
         _lastLevel = SafeLevel();
         _lastMute = SafeMute();
         if (args.Contains("--test")) ShowNow();
+        if (args.Contains("--themes")) OpenPicker();
 
         int code = app.Run();
 
         hook?.Dispose();
+        _themeWatcher?.Dispose();
         if (_tray != null) { _tray.Visible = false; _tray.Dispose(); }
         return code;
     }
@@ -130,30 +149,119 @@ internal static class Program
         try { return CoreAudio.GetMute(); } catch { return _lastMute; }
     }
 
-    // ── Skins ───────────────────────────────────────────────────────────
-    private static string SkinDir => Path.Combine(AppContext.BaseDirectory, "skins");
+    // ── Themes und Sprachen ─────────────────────────────────────────────
+    internal static List<Theme> AllThemes() => Theme.LoadAll(ThemeDir);
+    internal static List<Lang> AllLangs() => Lang.LoadAll(LangDir);
 
-    private static Skin LoadSkin(string name)
+    private static Theme LoadTheme(string id)
     {
         try
         {
-            string path = Path.Combine(SkinDir, name + ".json");
-            if (File.Exists(path)) return Skin.Load(path);
+            string path = Path.Combine(ThemeDir, id + ".json");
+            if (File.Exists(path)) return Theme.Load(path);
         }
         catch (Exception ex)
         {
-            Forms.MessageBox.Show("Skin \"" + name + "\" liess sich nicht lesen:\n" + ex.Message,
-                "Glappa Volume Bar", Forms.MessageBoxButtons.OK, Forms.MessageBoxIcon.Warning);
+            Forms.MessageBox.Show(Lang.Fill(_lang.ThemeError, "theme", id, "error", ex.Message),
+                "Windows11-Soundbar Changer", Forms.MessageBoxButtons.OK, Forms.MessageBoxIcon.Warning);
         }
-        return new Skin();   // eingebauter Neon-Look
+        return new Theme { Id = id };   // eingebauter Neon-Look
     }
 
-    private static void SwitchSkin(string name)
+    private static Lang LoadLang(string id)
     {
-        _settings.Skin = name;
-        _osd.ApplySkin(LoadSkin(name));
+        try
+        {
+            string path = Path.Combine(LangDir, id + ".json");
+            if (File.Exists(path)) return Lang.Load(path);
+        }
+        catch (Exception) { /* kaputte Datei -- dann eben Englisch */ }
+        return new Lang { Id = id };
+    }
+
+    /// <summary>Theme setzen, merken, kurz zur Probe zeigen.</summary>
+    internal static void ApplyTheme(string id, bool preview = true)
+    {
+        _settings.Theme = id;
+        _settings.Save();
+        _osd.ApplyTheme(LoadTheme(id), _lang);
+        if (preview) _osd.ShowVolume(SafeLevel(), SafeMute());
+        BuildTrayMenu();
+        _picker?.ReloadList();
+    }
+
+    /// <summary>Sprache setzen -- danach heisst alles anders, also wird das
+    /// Auswahlfenster komplett neu aufgebaut.</summary>
+    internal static void ApplyLanguage(string id)
+    {
+        _settings.Language = id;
+        _settings.Save();
+        _lang = LoadLang(id);
+        _osd.ApplyTheme(LoadTheme(_settings.Theme), _lang);
         _osd.ShowVolume(SafeLevel(), SafeMute());
-        BuildSkinMenu();
+        BuildTrayMenu();
+        _picker?.Rebuild();
+    }
+
+    /// <summary>Naechstes Theme in der Liste -- fuer das Tastenkuerzel.</summary>
+    private static void CycleTheme()
+    {
+        var themes = AllThemes();
+        if (themes.Count == 0) return;
+        int i = themes.FindIndex(t => t.Id == _settings.Theme);
+        ApplyTheme(themes[(i + 1) % themes.Count].Id);
+    }
+
+    private static void OpenPicker()
+    {
+        if (_picker == null)
+        {
+            _picker = new ThemeWindow();
+            _picker.Closed += (_, _) => _picker = null;
+            _picker.Show();
+        }
+        else
+        {
+            _picker.ReloadList();
+            if (_picker.WindowState == WindowState.Minimized) _picker.WindowState = WindowState.Normal;
+            _picker.Activate();
+        }
+    }
+
+    internal static void OpenThemeFolder()
+    {
+        Directory.CreateDirectory(ThemeDir);
+        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(ThemeDir) { UseShellExecute = true });
+    }
+
+    /// <summary>Wer an einer Theme-Datei bastelt, soll das Ergebnis sofort
+    /// sehen -- ohne Klick, ohne Neustart.</summary>
+    private static void StartWatcher()
+    {
+        Directory.CreateDirectory(ThemeDir);
+        _themeWatcher = new FileSystemWatcher(ThemeDir, "*.json")
+        {
+            NotifyFilter = NotifyFilters.LastWrite | NotifyFilters.FileName,
+            EnableRaisingEvents = true,
+        };
+
+        void Changed(object? s, FileSystemEventArgs e) => _osd.Dispatcher.BeginInvoke(() =>
+        {
+            // Editoren schreiben oft mehrfach; ein Moment Ruhe reicht als Bremse.
+            Thread.Sleep(80);
+            if (Path.GetFileNameWithoutExtension(e.Name ?? "") == _settings.Theme)
+            {
+                _osd.ApplyTheme(LoadTheme(_settings.Theme), _lang);
+                _osd.ShowVolume(SafeLevel(), SafeMute());
+            }
+            _picker?.ReloadList();
+            BuildTrayMenu();
+        });
+
+        _themeWatcher.Changed += Changed;
+        _themeWatcher.Created += Changed;
+        _themeWatcher.Deleted += Changed;
+        _themeWatcher.Renamed += (s, e) => Changed(s, e);
     }
 
     // ── Infobereich ─────────────────────────────────────────────────────
@@ -162,46 +270,54 @@ internal static class Program
         var icon = new Forms.NotifyIcon
         {
             Icon = BuildIcon(),
-            Text = "Glappa Volume Bar",
+            Text = "Windows11-Soundbar Changer",
             Visible = true,
             ContextMenuStrip = new Forms.ContextMenuStrip(),
         };
-        icon.DoubleClick += (_, _) => ShowNow();
+        icon.DoubleClick += (_, _) => OpenPicker();
         _tray = icon;
-        BuildSkinMenu();
+        BuildTrayMenu();
         return icon;
     }
 
-    private static void BuildSkinMenu()
+    private static void BuildTrayMenu()
     {
         var menu = _tray?.ContextMenuStrip;
         if (menu == null) return;
         menu.Items.Clear();
 
-        menu.Items.Add("Leiste zeigen", null, (_, _) => ShowNow());
+        menu.Items.Add(_lang.MenuThemes, null, (_, _) => OpenPicker());
 
-        var skins = new Forms.ToolStripMenuItem("Skin");
-        if (Directory.Exists(SkinDir))
+        var themes = new Forms.ToolStripMenuItem(_lang.MenuSwitchTheme);
+        foreach (var t in AllThemes())
         {
-            foreach (string file in Directory.GetFiles(SkinDir, "*.json").OrderBy(f => f))
-            {
-                string name = Path.GetFileNameWithoutExtension(file);
-                var item = new Forms.ToolStripMenuItem(name) { Checked = name == _settings.Skin };
-                item.Click += (_, _) => SwitchSkin(name);
-                skins.DropDownItems.Add(item);
-            }
+            var item = new Forms.ToolStripMenuItem(t.DisplayName) { Checked = t.Id == _settings.Theme };
+            string id = t.Id;
+            item.Click += (_, _) => ApplyTheme(id);
+            themes.DropDownItems.Add(item);
         }
-        if (skins.DropDownItems.Count == 0) skins.Enabled = false;
-        menu.Items.Add(skins);
+        if (themes.DropDownItems.Count == 0) themes.Enabled = false;
+        menu.Items.Add(themes);
 
-        menu.Items.Add("Skin neu laden", null, (_, _) => SwitchSkin(_settings.Skin));
-        menu.Items.Add("Skin-Ordner oeffnen", null, (_, _) =>
+        var langs = new Forms.ToolStripMenuItem(_lang.MenuLanguage);
+        foreach (var l in AllLangs())
         {
-            Directory.CreateDirectory(SkinDir);
-            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(SkinDir) { UseShellExecute = true });
-        });
+            var item = new Forms.ToolStripMenuItem(l.DisplayName) { Checked = l.Id == _settings.Language };
+            string id = l.Id;
+            item.Click += (_, _) => ApplyLanguage(id);
+            langs.DropDownItems.Add(item);
+        }
+        if (langs.DropDownItems.Count == 0) langs.Enabled = false;
+        menu.Items.Add(langs);
+
+        if (!string.IsNullOrWhiteSpace(_settings.CycleThemeHotkey))
+            menu.Items.Add(Lang.Fill(_lang.MenuNextTheme, "hotkey", _settings.CycleThemeHotkey), null, (_, _) => CycleTheme());
+
         menu.Items.Add(new Forms.ToolStripSeparator());
-        menu.Items.Add("Beenden", null, (_, _) => Application.Current.Shutdown());
+        menu.Items.Add(_lang.MenuShowBar, null, (_, _) => ShowNow());
+        menu.Items.Add(_lang.MenuOpenThemeFolder, null, (_, _) => OpenThemeFolder());
+        menu.Items.Add(new Forms.ToolStripSeparator());
+        menu.Items.Add(_lang.MenuQuit, null, (_, _) => Application.Current.Shutdown());
     }
 
     /// <summary>Symbol fuer den Infobereich: drei Neonbalken, zur Laufzeit

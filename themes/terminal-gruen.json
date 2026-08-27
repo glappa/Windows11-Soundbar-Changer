@@ -1,31 +1,28 @@
 {
   "Name": "Terminal Gruen",
+  "Description": "Roehrenmonitor: Courier, alles gruen, harte Kanten.",
   "Background": "#000000",
   "BackgroundOpacity": 0.9,
   "BorderColor": "#00FF00",
   "BorderThickness": 2,
   "CornerRadius": 0,
-
   "FontFamily": "Courier New",
   "FontSize": 14,
-  "TitleText": "> VOLUME",
+  "TitleText": "> {volume}",
   "TitleColor": "#00FF00",
+  "UppercaseTitle": true,
   "ValueColor": "#00FF00",
-
   "BarStyle": "blocks",
   "BlockCount": 30,
   "FillColor": "#00FF00",
   "FillColorEnd": "#00FF00",
   "EmptyColor": "#0B1A0B",
   "BarHeight": 18,
-
   "MuteColor": "#FF3333",
-  "MuteText": "> MUTED",
-
+  "MuteText": "> {muted}",
   "Glow": true,
   "Scanlines": true,
   "Stars": false,
-
   "Width": 320,
   "Height": 90,
   "Position": "bottom-center",
