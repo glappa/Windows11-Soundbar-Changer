@@ -41,9 +41,6 @@ internal static class Program
     [STAThread]
     public static int Main(string[] args)
     {
-        using var mutex = new Mutex(true, "Windows11SoundbarChanger_SingleInstance", out bool isFirst);
-        if (!isFirst) return 0;   // laeuft schon
-
         _settings = Settings.Load(Path.Combine(AppContext.BaseDirectory, "settings.json"));
         for (int i = 0; i < args.Length - 1; i++)
         {
@@ -53,6 +50,19 @@ internal static class Program
 
         _lang = LoadLang(_settings.Language);
         _theme = LoadTheme(_settings.Theme);
+
+        // Bild vom Fenster zeichnen und wieder gehen -- vor der Einzelstart-Sperre,
+        // damit das auch klappt, waehrend das Programm schon laeuft.
+        for (int i = 0; i < args.Length - 1; i++)
+            if (args[i] == "--shot")
+            {
+                _ = new Application();
+                SaveWindowImage(args[i + 1]);
+                return 0;
+            }
+
+        using var mutex = new Mutex(true, "Windows11SoundbarChanger_SingleInstance", out bool isFirst);
+        if (!isFirst) return 0;   // laeuft schon
 
         var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
         _osd = new OsdWindow(_theme, _lang);
@@ -87,8 +97,6 @@ internal static class Program
         if (args.Contains("--test")) ShowNow();
         if (args.Contains("--themes")) OpenPicker();
 
-        for (int i = 0; i < args.Length - 1; i++)
-            if (args[i] == "--shot") { SaveWindowImage(args[i + 1]); return 0; }
 
         int code = app.Run();
 

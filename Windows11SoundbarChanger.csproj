@@ -15,6 +15,9 @@
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
     <Version>1.0.0</Version>
     <Product>Windows11-Soundbar Changer</Product>
+    <ApplicationIcon>icon.ico</ApplicationIcon>
+    <!-- Laeuft damit auch auf spaeteren .NET-Hauptversionen, nicht nur auf 8. -->
+    <RollForward>LatestMajor</RollForward>
     <Company>glappa.de</Company>
   </PropertyGroup>
 

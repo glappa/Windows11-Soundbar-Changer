@@ -13,6 +13,20 @@ durch eine eigene, die komplett aus einer JSON-Datei kommt.
 
 ![Glappa Neon](doc/glappa-neon.png)
 
+## Holen und einrichten
+
+**[&rarr; Zu den Downloads](https://github.com/glappa/Windows11-Soundbar-Changer/releases/latest)**
+
+| Datei | Groesse | |
+|---|---|---|
+| `Windows11-Soundbar-Changer-Setup.exe` | ~2 MB | **Empfohlen.** Doppelklick, Haekchen bei *Mit Windows starten*, Installieren &mdash; fertig. Kein Administrator noetig, alles landet im Benutzerprofil. Fehlt die .NET-Laufzeit, holt der Installer sie selbst. |
+| `Windows11-Soundbar-Changer-portable.zip` | ~58 MB | Entpacken und starten. Braucht gar nichts, auch kein .NET. Fuer USB-Stick oder Rechner ohne Installationsrechte. |
+
+Der Installer fragt genau zwei Dinge: Autostart (voreingestellt) und
+Desktop-Verknuepfung. Deinstallieren geht ueber *Einstellungen &rarr; Apps*
+oder den Eintrag im Startmenue; dabei verschwindet auch der Autostart-Eintrag.
+
+
 ## Themes
 
 | Theme | |
@@ -84,22 +98,24 @@ und ist **durchklickbar** &mdash; es faengt keine Mausklicks ab.
 Am System wird nichts veraendert: Ist das Programm nicht gestartet, zeigt
 Windows wieder seine eigene Leiste.
 
-## Starten
+## Selbst bauen
 
-Fertige EXE bauen (eine Datei, laeuft ohne installiertes .NET):
+Braucht das .NET 8 SDK. Ein Aufruf baut alles, was in ein Release gehoert
+&mdash; die kleine EXE, die tragbare Fassung und den Installer:
 
 ```powershell
-.\publish.ps1
+.\build.ps1
 ```
 
-Oder direkt aus dem Quelltext (braucht .NET 8 SDK):
+Ergebnis in `dist\`. Fuer den Installer wird Inno Setup gebraucht
+(`winget install JRSoftware.InnoSetup`); fehlt es, entstehen nur die beiden
+Programmfassungen.
+
+Zum Entwickeln reicht:
 
 ```powershell
 dotnet run -c Release
 ```
-
-Automatisch mitstarten: eine Verknuepfung auf die EXE in den Autostart-Ordner
-legen &mdash; `Win`+`R`, `shell:startup`, Verknuepfung hineinziehen.
 
 Startschalter fuers Ausprobieren:
 
