@@ -1,0 +1,6 @@
+{
+  "Skin": "glappa-neon",
+  "HookVolumeKeys": true,
+  "ShowOnExternalChange": true,
+  "PollMs": 250
+}

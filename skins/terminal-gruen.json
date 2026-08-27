@@ -1,0 +1,35 @@
+{
+  "Name": "Terminal Gruen",
+  "Background": "#000000",
+  "BackgroundOpacity": 0.9,
+  "BorderColor": "#00FF00",
+  "BorderThickness": 2,
+  "CornerRadius": 0,
+
+  "FontFamily": "Courier New",
+  "FontSize": 14,
+  "TitleText": "> VOLUME",
+  "TitleColor": "#00FF00",
+  "ValueColor": "#00FF00",
+
+  "BarStyle": "blocks",
+  "BlockCount": 30,
+  "FillColor": "#00FF00",
+  "FillColorEnd": "#00FF00",
+  "EmptyColor": "#0B1A0B",
+  "BarHeight": 18,
+
+  "MuteColor": "#FF3333",
+  "MuteText": "> MUTED",
+
+  "Glow": true,
+  "Scanlines": true,
+  "Stars": false,
+
+  "Width": 320,
+  "Height": 90,
+  "Position": "bottom-center",
+  "OffsetY": 90,
+  "VisibleMs": 1500,
+  "FadeMs": 150
+}

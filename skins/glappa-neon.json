@@ -1,0 +1,37 @@
+{
+  "Name": "Glappa Neon",
+  "Background": "#000000",
+  "BackgroundOpacity": 0.92,
+  "BorderColor": "#00FFFF",
+  "BorderThickness": 3,
+  "CornerRadius": 0,
+
+  "FontFamily": "Comic Sans MS",
+  "FontSize": 15,
+  "TitleText": "♪ LAUTSTAERKE",
+  "TitleColor": "#00FFFF",
+  "ValueColor": "#FFFF00",
+  "ShowPercentSign": true,
+
+  "BarStyle": "blocks",
+  "BlockCount": 25,
+  "FillColor": "#FF00FF",
+  "FillColorEnd": "#00FFFF",
+  "EmptyColor": "#161616",
+  "BarHeight": 20,
+
+  "MuteColor": "#FF3355",
+  "MuteText": "♪ STUMM",
+
+  "Glow": true,
+  "Scanlines": true,
+  "Stars": true,
+
+  "Width": 340,
+  "Height": 96,
+  "Position": "bottom-center",
+  "OffsetX": 0,
+  "OffsetY": 90,
+  "VisibleMs": 1600,
+  "FadeMs": 200
+}
