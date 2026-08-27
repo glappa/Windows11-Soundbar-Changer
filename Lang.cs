@@ -39,6 +39,7 @@ public sealed class Lang
     public string WindowReload { get; set; } = "Reload";
     public string WindowClose { get; set; } = "Close";
     public string WindowNoThemes { get; set; } = "No themes found. Use \"Open theme folder\" and drop a .json file in there.";
+    public string WindowHotkeyHint { get; set; } = "{hotkey} switches to the next theme";
 
     // --- Meldungen ---
     public string HookWarning { get; set; } = "The volume keys could not be intercepted:\n{error}\n\nThe bar still works, but Windows shows its own one next to it.";

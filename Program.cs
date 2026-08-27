@@ -22,6 +22,7 @@ internal static class Program
     private static OsdWindow _osd = null!;
     private static Settings _settings = new();
     private static Lang _lang = new();
+    private static Theme _theme = new();
     private static Forms.NotifyIcon? _tray;
     private static ThemeWindow? _picker;
     private static FileSystemWatcher? _themeWatcher;
@@ -32,8 +33,10 @@ internal static class Program
     internal static string LangDir => Path.Combine(AppContext.BaseDirectory, "lang");
 
     internal static Lang Language => _lang;
+    internal static Theme CurrentTheme => _theme;
     internal static string CurrentThemeId => _settings.Theme;
     internal static string CurrentLangId => _settings.Language;
+    internal static string CycleHotkey => _settings.CycleThemeHotkey;
 
     [STAThread]
     public static int Main(string[] args)
@@ -49,9 +52,10 @@ internal static class Program
         }
 
         _lang = LoadLang(_settings.Language);
+        _theme = LoadTheme(_settings.Theme);
 
         var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
-        _osd = new OsdWindow(LoadTheme(_settings.Theme), _lang);
+        _osd = new OsdWindow(_theme, _lang);
 
         VolumeKeyHook? hook = null;
         if (_settings.HookVolumeKeys)
@@ -82,6 +86,9 @@ internal static class Program
         _lastMute = SafeMute();
         if (args.Contains("--test")) ShowNow();
         if (args.Contains("--themes")) OpenPicker();
+
+        for (int i = 0; i < args.Length - 1; i++)
+            if (args[i] == "--shot") { SaveWindowImage(args[i + 1]); return 0; }
 
         int code = app.Run();
 
@@ -184,10 +191,12 @@ internal static class Program
     {
         _settings.Theme = id;
         _settings.Save();
-        _osd.ApplyTheme(LoadTheme(id), _lang);
+        _theme = LoadTheme(id);
+        _osd.ApplyTheme(_theme, _lang);
         if (preview) _osd.ShowVolume(SafeLevel(), SafeMute());
         BuildTrayMenu();
-        _picker?.ReloadList();
+        // Das Auswahlfenster traegt die Farben des Themes -- also komplett neu.
+        _picker?.Rebuild();
     }
 
     /// <summary>Sprache setzen -- danach heisst alles anders, also wird das
@@ -197,7 +206,7 @@ internal static class Program
         _settings.Language = id;
         _settings.Save();
         _lang = LoadLang(id);
-        _osd.ApplyTheme(LoadTheme(_settings.Theme), _lang);
+        _osd.ApplyTheme(_theme, _lang);
         _osd.ShowVolume(SafeLevel(), SafeMute());
         BuildTrayMenu();
         _picker?.Rebuild();
@@ -251,10 +260,12 @@ internal static class Program
             Thread.Sleep(80);
             if (Path.GetFileNameWithoutExtension(e.Name ?? "") == _settings.Theme)
             {
-                _osd.ApplyTheme(LoadTheme(_settings.Theme), _lang);
+                _theme = LoadTheme(_settings.Theme);
+                _osd.ApplyTheme(_theme, _lang);
                 _osd.ShowVolume(SafeLevel(), SafeMute());
+                _picker?.Rebuild();
             }
-            _picker?.ReloadList();
+            else _picker?.ReloadList();
             BuildTrayMenu();
         });
 
@@ -262,6 +273,32 @@ internal static class Program
         _themeWatcher.Created += Changed;
         _themeWatcher.Deleted += Changed;
         _themeWatcher.Renamed += (s, e) => Changed(s, e);
+    }
+
+    /// <summary>Bild des Auswahlfensters in eine PNG-Datei zeichnen, ohne es
+    /// zu zeigen. Fuer die Dokumentation gedacht -- und weil ueber einem Spiel
+    /// im Vollbild kein Bildschirmfoto vom Fenster moeglich ist.</summary>
+    private static void SaveWindowImage(string path)
+    {
+        var window = new ThemeWindow();
+        if (window.Content is not FrameworkElement content) return;
+
+        content.Width = window.Width;
+        content.Height = window.Height;
+        content.Measure(new Size(window.Width, window.Height));
+        content.Arrange(new Rect(0, 0, window.Width, window.Height));
+        content.UpdateLayout();
+
+        const double scale = 2;   // doppelte Aufloesung, damit Schrift scharf bleibt
+        var bmp = new System.Windows.Media.Imaging.RenderTargetBitmap(
+            (int)(window.Width * scale), (int)(window.Height * scale),
+            96 * scale, 96 * scale, System.Windows.Media.PixelFormats.Pbgra32);
+        bmp.Render(content);
+
+        var encoder = new System.Windows.Media.Imaging.PngBitmapEncoder();
+        encoder.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(bmp));
+        using var file = File.Create(path);
+        encoder.Save(file);
     }
 
     // ── Infobereich ─────────────────────────────────────────────────────

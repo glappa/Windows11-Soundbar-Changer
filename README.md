@@ -36,6 +36,14 @@ Stumm sieht so aus (Farbe und Text kommen aus dem Theme bzw. der Sprache):
 3. **Tastenkuerzel:** `Ctrl`+`Alt`+`B` schaltet zum naechsten Theme weiter
    (in `settings.json` aenderbar oder mit `""` abschaltbar).
 
+Das Auswahlfenster traegt dabei **die Farben des gerade gewaehlten Themes**
+&mdash; Hintergrund, Akzent, Schrift und Leuchten kommen aus derselben Datei
+wie die Leiste. Wer umschaltet, sieht das Fenster mitwechseln:
+
+| Glappa Neon | Vaporwave (auf Deutsch) |
+|---|---|
+| ![Auswahlfenster in Neon](doc/fenster-neon.png) | ![Auswahlfenster in Vaporwave](doc/fenster-vaporwave.png) |
+
 Die Wahl wird in `settings.json` gemerkt und gilt nach dem Neustart weiter.
 Wer eine Theme-Datei bearbeitet und speichert, sieht die Aenderung **sofort**
 &mdash; das Programm schaut dem Ordner zu.
@@ -101,6 +109,7 @@ Startschalter fuers Ausprobieren:
 | `--lang <name>` | mit dieser Sprache starten |
 | `--test` | Leiste beim Start einmal zeigen |
 | `--themes` | Auswahlfenster gleich oeffnen |
+| `--shot <datei.png>` | Bild des Auswahlfensters speichern und beenden (fuer die Doku) |
 
 ## settings.json
 

@@ -18,6 +18,7 @@
   "WindowReload": "Neu laden",
   "WindowClose": "Schließen",
   "WindowNoThemes": "Keine Themes gefunden. \"Theme-Ordner öffnen\" und eine .json hineinlegen.",
+  "WindowHotkeyHint": "{hotkey} schaltet zum nächsten Theme",
   "HookWarning": "Die Lautstärketasten ließen sich nicht abfangen:\n{error}\n\nDie Leiste zeigt trotzdem an, aber Windows blendet seine eigene daneben ein.",
   "ThemeError": "Theme \"{theme}\" ließ sich nicht lesen:\n{error}"
 }

@@ -55,6 +55,7 @@ ihn einfach direkt ins Theme.
 | `WindowReload` | `Reload` |
 | `WindowClose` | `Close` |
 | `WindowNoThemes` | `No themes found. …` |
+| `WindowHotkeyHint` | `{hotkey} switches to the next theme` |
 
 ### Meldungen
 
@@ -69,7 +70,7 @@ ihn einfach direkt ins Theme.
 |---|---|---|
 | `{volume}` | Theme (`TitleText`) | `Volume` aus der Sprachdatei |
 | `{muted}` | Theme (`MuteText`) | `Muted` aus der Sprachdatei |
-| `{hotkey}` | `MenuNextTheme` | Das eingestellte Kuerzel, z.B. `Ctrl+Alt+B` |
+| `{hotkey}` | `MenuNextTheme`, `WindowHotkeyHint` | Das eingestellte Kuerzel, z.B. `Ctrl+Alt+B` |
 | `{error}` | `HookWarning`, `ThemeError` | Die Fehlermeldung von Windows |
 | `{theme}` | `ThemeError` | Name des Themes |
 
