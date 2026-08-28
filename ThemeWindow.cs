@@ -50,8 +50,12 @@ internal sealed class ThemeWindow : Window
         SourceInitialized += (_, _) => DropSystemBorder();
         Width = 600;
         Height = 700;
-        MinWidth = 420;
-        MinHeight = 360;
+        // Titelleiste, Kopfzeile, Einstellungen und Knopfreihe brauchen zusammen
+        // rund 340 Punkte. Wird das Fenster kleiner gezogen, quetscht WPF diese
+        // festen Teile ineinander -- deshalb eine Untergrenze mit Luft fuer die
+        // Liste.
+        MinWidth = 460;
+        MinHeight = 580;
         WindowStyle = WindowStyle.None;      // eigene Titelleiste, siehe BuildTitleBar
         ResizeMode = ResizeMode.CanResize;
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
@@ -251,6 +255,7 @@ internal sealed class ThemeWindow : Window
         {
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
             Padding = new Thickness(0),
+            ClipToBounds = true,   // nie ueber den Einstellungskasten hinausmalen
             Content = _list,
         };
         Grid.SetRow(scroll, 2);
@@ -262,6 +267,7 @@ internal sealed class ThemeWindow : Window
         _settingsHost.BorderThickness = new Thickness(1);
         _settingsHost.CornerRadius = new CornerRadius(10);
         _settingsHost.Padding = new Thickness(14, 10, 14, 12);
+        _settingsHost.ClipToBounds = true;
         Grid.SetRow(_settingsHost, 3);
         root.Children.Add(_settingsHost);
         FillSettings();
