@@ -78,6 +78,23 @@ Dasselbe Theme auf Deutsch:
 
 Ausfuehrlich: [LANGUAGES.md](LANGUAGES.md).
 
+## Einstellungen im Fenster
+
+Unter der Theme-Liste sitzt ein kleiner Kasten &mdash; dafuer muss niemand
+mehr `settings.json` von Hand aufmachen:
+
+| Schalter | Wirkung |
+|---|---|
+| **Mit Windows starten** | Legt den Autostart-Eintrag an bzw. entfernt ihn &mdash; denselben, den auch der Installer setzt |
+| **Windows-Lautstaerkeleiste ersetzen** | Aus heisst: die Tasten laufen wieder an Windows durch, dessen graue Leiste kommt zurueck |
+| **Auch bei anderen Programmen zeigen** | Leiste auch dann, wenn ein anderes Programm die Lautstaerke aendert |
+| **Zeigen auf** | Hauptbildschirm oder der Bildschirm, auf dem gerade der Mauszeiger steht |
+
+Der Knopf **Kopieren & aendern** legt das aktive Theme als neue Datei an,
+schaltet darauf um und oeffnet sie im Editor. Wer speichert, sieht die
+Aenderung sofort auf der Leiste &mdash; der schnellste Weg zu einem eigenen
+Look.
+
 ## Wie es funktioniert
 
 Die Windows-Leiste erscheint immer dann, wenn die Shell eine Lautstaerketaste
@@ -137,7 +154,8 @@ Startschalter fuers Ausprobieren:
   "ShowOnExternalChange": true,
   "PollMs": 250,
   "CycleThemeHotkey": "Ctrl+Alt+B",
-  "WatchThemeFiles": true
+  "WatchThemeFiles": true,
+  "Screen": "primary"
 }
 ```
 
@@ -150,13 +168,13 @@ Startschalter fuers Ausprobieren:
 | `PollMs` | Wie oft dafuer nachgesehen wird (Millisekunden) |
 | `CycleThemeHotkey` | Kuerzel zum Weiterschalten, z.B. `"Ctrl+Alt+B"`; `""` schaltet es ab |
 | `WatchThemeFiles` | Geaenderte Theme-Dateien sofort uebernehmen |
+| `Screen` | `primary` (Hauptbildschirm) oder `mouse` (der mit dem Mauszeiger) |
 
 ## Grenzen
 
 * Nur die drei Lautstaerketasten werden abgefangen. Lautstaerkeraeder, die
   direkt am Mixer drehen, loesen Windows' Leiste weiterhin aus &mdash; die
   eigene Anzeige kommt dann zusaetzlich.
-* Die Leiste erscheint auf dem Hauptbildschirm.
 * Ueber Spielen im **exklusiven Vollbild** liegt keine fremde Anzeige &mdash;
   auch die von Windows nicht.
 * Windows 11 (entwickelt und getestet auf Build 26200), .NET 8.

@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -27,11 +28,26 @@ internal sealed class ThemeWindow : Window
     private bool _glow;
     private FontFamily _titleFont = new("Segoe UI");
 
-    private readonly StackPanel _list = new() { Margin = new Thickness(16, 4, 16, 12) };
+    // Liste und Einstellungskasten werden bei jedem Neuaufbau NEU angelegt.
+    // Wiederverwenden geht nicht: ein Element darf nur an einem Geruest
+    // haengen, und Rebuild() baut das Geruest komplett neu.
+    private StackPanel _list = new();
+    private Border _settingsHost = new();
     private bool _switchingLang;
+
+    // Windows 11 zieht um jedes Fenster eine eigene Randlinie -- bei einem
+    // randlosen Fenster bleibt davon oben ein heller Strich stehen, der zu
+    // keinem Theme passt. Diese Linie laesst sich per DWM abschalten.
+    private const int DwmDarkMode = 20;
+    private const int DwmBorderColor = 34;
+    private const uint DwmColorNone = 0xFFFFFFFE;
+
+    [DllImport("dwmapi.dll")]
+    private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref int value, int size);
 
     public ThemeWindow()
     {
+        SourceInitialized += (_, _) => DropSystemBorder();
         Width = 600;
         Height = 700;
         MinWidth = 420;
@@ -40,6 +56,21 @@ internal sealed class ThemeWindow : Window
         ResizeMode = ResizeMode.CanResize;
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
         Rebuild();
+    }
+
+    /// <summary>Helle Systemlinie am Fensterrand loswerden und die
+    /// Fensterecken dunkel halten. Aeltere Windows-Fassungen kennen die
+    /// Schalter nicht -- dann passiert einfach nichts.</summary>
+    private void DropSystemBorder()
+    {
+        var hwnd = new System.Windows.Interop.WindowInteropHelper(this).Handle;
+        if (hwnd == IntPtr.Zero) return;
+
+        int none = unchecked((int)DwmColorNone);
+        DwmSetWindowAttribute(hwnd, DwmBorderColor, ref none, sizeof(int));
+
+        int dark = Luminance(_bg) > 0.55 ? 0 : 1;
+        DwmSetWindowAttribute(hwnd, DwmDarkMode, ref dark, sizeof(int));
     }
 
     // ── Farben aus dem Theme ────────────────────────────────────────────
@@ -198,10 +229,14 @@ internal sealed class ThemeWindow : Window
         Background = new SolidColorBrush(_bg);
         Resources = BuildStyles();
 
+        _list = new StackPanel { Margin = new Thickness(16, 4, 16, 12) };
+        _settingsHost = new Border();
+
         var root = new Grid();
         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });   // Titelleiste
         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });   // Kopfzeile
         root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+        root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });   // Einstellungen
         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });   // Fusszeile
 
         var bar = BuildTitleBar(lang);
@@ -221,12 +256,23 @@ internal sealed class ThemeWindow : Window
         Grid.SetRow(scroll, 2);
         root.Children.Add(scroll);
 
+        _settingsHost.Margin = new Thickness(16, 0, 16, 10);
+        _settingsHost.Background = new SolidColorBrush(_card);
+        _settingsHost.BorderBrush = new SolidColorBrush(_edge);
+        _settingsHost.BorderThickness = new Thickness(1);
+        _settingsHost.CornerRadius = new CornerRadius(10);
+        _settingsHost.Padding = new Thickness(14, 10, 14, 12);
+        Grid.SetRow(_settingsHost, 3);
+        root.Children.Add(_settingsHost);
+        FillSettings();
+
         var foot = BuildFooter(lang);
-        Grid.SetRow(foot, 3);
+        Grid.SetRow(foot, 4);
         root.Children.Add(foot);
 
         Content = root;
         ReloadList();
+        DropSystemBorder();   // nach einem Themewechsel kann die Linie anders wollen
     }
 
     /// <summary>Eigene Titelleiste: Name links, Verkleinern und Schliessen
@@ -321,36 +367,19 @@ internal sealed class ThemeWindow : Window
         return head;
     }
 
-    /// <summary>Fusszeile: Knoepfe rechts, Tastenkuerzel-Hinweis links.</summary>
+    /// <summary>Fusszeile: die Knoepfe, rechtsbuendig und umbruchfaehig.</summary>
     private UIElement BuildFooter(Lang lang)
     {
-        var foot = new Grid { Margin = new Thickness(16, 4, 16, 14) };
-        foot.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        foot.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-
-        string hotkey = Program.CycleHotkey;
-        if (!string.IsNullOrWhiteSpace(hotkey))
+        var buttons = new WrapPanel
         {
-            var hint = new TextBlock
-            {
-                Text = Lang.Fill(lang.WindowHotkeyHint, "hotkey", hotkey),
-                Foreground = new SolidColorBrush(_dim),
-                FontSize = 12,
-                VerticalAlignment = System.Windows.VerticalAlignment.Center,
-                TextWrapping = TextWrapping.Wrap,
-            };
-            Grid.SetColumn(hint, 0);
-            foot.Children.Add(hint);
-        }
-
-        var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = System.Windows.HorizontalAlignment.Right };
+            Margin = new Thickness(16, 0, 16, 14),
+            HorizontalAlignment = System.Windows.HorizontalAlignment.Right,
+        };
+        buttons.Children.Add(FlatButton(lang.WindowDuplicate, () => Program.DuplicateTheme(Program.CurrentThemeId)));
         buttons.Children.Add(FlatButton(lang.WindowOpenFolder, Program.OpenThemeFolder));
         buttons.Children.Add(FlatButton(lang.WindowReload, ReloadList));
         buttons.Children.Add(FlatButton(lang.WindowClose, Close));
-        Grid.SetColumn(buttons, 1);
-        foot.Children.Add(buttons);
-
-        return foot;
+        return buttons;
     }
 
     // ── Bausteine ───────────────────────────────────────────────────────
@@ -373,10 +402,9 @@ internal sealed class ThemeWindow : Window
         return b;
     }
 
-    /// <summary>Sprache als kleines anklickbares Wort -- die aktive ist gefuellt.</summary>
-    private UIElement LangChip(Lang l)
+    /// <summary>Anklickbares Wort in Pillenform -- die aktive Wahl ist gefuellt.</summary>
+    private Border Chip(string text, bool active, Action onClick)
     {
-        bool active = l.Id == Program.CurrentLangId;
         var chip = new Border
         {
             Background = new SolidColorBrush(active ? Blend(_accent, _bg, 0.78) : _card),
@@ -388,21 +416,120 @@ internal sealed class ThemeWindow : Window
             Cursor = Cursors.Hand,
             Child = new TextBlock
             {
-                Text = l.DisplayName,
+                Text = text,
                 FontSize = 12,
                 Foreground = new SolidColorBrush(active ? _accent : _dim),
                 FontWeight = active ? FontWeights.SemiBold : FontWeights.Normal,
             },
         };
+        chip.MouseLeftButtonUp += (_, _) => onClick();
+        return chip;
+    }
+
+    private UIElement LangChip(Lang l)
+    {
         string id = l.Id;
-        chip.MouseLeftButtonUp += (_, _) =>
+        return Chip(l.DisplayName, id == Program.CurrentLangId, () =>
         {
             if (_switchingLang || id == Program.CurrentLangId) return;
             _switchingLang = true;
             Program.ApplyLanguage(id);   // ruft Rebuild() zurueck
             _switchingLang = false;
+        });
+    }
+
+    /// <summary>Ein Schalter zum Anklicken: Kaestchen mit Haken plus Beschriftung.</summary>
+    private UIElement Toggle(string text, bool on, Action<bool> set)
+    {
+        var box = new Border
+        {
+            Width = 16,
+            Height = 16,
+            CornerRadius = new CornerRadius(4),
+            Background = new SolidColorBrush(on ? _accent : _bg),
+            BorderBrush = new SolidColorBrush(on ? _accent : _edge),
+            BorderThickness = new Thickness(1),
+            Margin = new Thickness(0, 0, 8, 0),
+            VerticalAlignment = System.Windows.VerticalAlignment.Center,
+            Child = new TextBlock
+            {
+                Text = on ? "✓" : "",
+                FontSize = 11,
+                FontWeight = FontWeights.Bold,
+                Foreground = new SolidColorBrush(Luminance(_accent) > 0.55 ? Colors.Black : Colors.White),
+                HorizontalAlignment = System.Windows.HorizontalAlignment.Center,
+                VerticalAlignment = System.Windows.VerticalAlignment.Center,
+            },
         };
-        return chip;
+
+        var row = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            Margin = new Thickness(0, 0, 18, 6),
+            Cursor = Cursors.Hand,
+            Background = System.Windows.Media.Brushes.Transparent,   // sonst faengt nur die Schrift den Klick
+        };
+        row.Children.Add(box);
+        row.Children.Add(new TextBlock
+        {
+            Text = text,
+            FontSize = 12,
+            Foreground = new SolidColorBrush(on ? _text : _dim),
+            VerticalAlignment = System.Windows.VerticalAlignment.Center,
+        });
+        row.MouseLeftButtonUp += (_, _) => { set(!on); FillSettings(); };
+        return row;
+    }
+
+    /// <summary>Der Einstellungsbereich unter der Liste. Er wird fuer sich neu
+    /// gefuellt, damit ein Klick nicht die Bildlaufstelle der Liste verwirft.</summary>
+    private void FillSettings()
+    {
+        var lang = Program.Language;
+        var box = new StackPanel();
+
+        box.Children.Add(new TextBlock
+        {
+            Text = lang.WindowSettings,
+            Foreground = new SolidColorBrush(_dim),
+            FontSize = 11,
+            FontWeight = FontWeights.SemiBold,
+            Margin = new Thickness(0, 0, 0, 8),
+        });
+
+        var toggles = new WrapPanel();
+        toggles.Children.Add(Toggle(lang.SettingAutostart, Program.AutostartEnabled, Program.SetAutostart));
+        toggles.Children.Add(Toggle(lang.SettingHook, Program.HookEnabled, Program.SetHook));
+        toggles.Children.Add(Toggle(lang.SettingExternal, Program.ShowOnExternal, Program.SetShowOnExternal));
+        box.Children.Add(toggles);
+
+        var screen = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 2, 0, 0) };
+        screen.Children.Add(new TextBlock
+        {
+            Text = lang.SettingScreen,
+            Foreground = new SolidColorBrush(_dim),
+            FontSize = 12,
+            VerticalAlignment = System.Windows.VerticalAlignment.Center,
+        });
+        bool mouse = Program.ScreenChoice.Equals("mouse", StringComparison.OrdinalIgnoreCase);
+        screen.Children.Add(Chip(lang.ScreenPrimary, !mouse, () => { Program.SetScreen("primary"); FillSettings(); }));
+        screen.Children.Add(Chip(lang.ScreenMouse, mouse, () => { Program.SetScreen("mouse"); FillSettings(); }));
+        box.Children.Add(screen);
+
+        string hotkey = Program.CycleHotkey;
+        if (!string.IsNullOrWhiteSpace(hotkey))
+        {
+            box.Children.Add(new TextBlock
+            {
+                Text = Lang.Fill(lang.WindowHotkeyHint, "hotkey", hotkey),
+                Foreground = new SolidColorBrush(Blend(_dim, _bg, 0.3)),
+                FontSize = 11,
+                Margin = new Thickness(0, 9, 0, 0),
+                TextWrapping = TextWrapping.Wrap,
+            });
+        }
+
+        _settingsHost.Child = box;
     }
 
     /// <summary>Nur die Theme-Liste neu aufbauen -- nach Klick oder wenn

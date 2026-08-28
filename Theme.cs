@@ -139,6 +139,9 @@ public sealed class Settings
     public string CycleThemeHotkey { get; set; } = "Ctrl+Alt+B";
     /// <summary>Geaenderte Theme-Dateien sofort uebernehmen (praktisch beim Basteln).</summary>
     public bool WatchThemeFiles { get; set; } = true;
+    /// <summary>"primary" = immer der Hauptbildschirm, "mouse" = der, auf dem
+    /// gerade der Mauszeiger steht.</summary>
+    public string Screen { get; set; } = "primary";
 
     [JsonIgnore] public string Path { get; set; } = "";
 

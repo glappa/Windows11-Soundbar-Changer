@@ -40,6 +40,14 @@ public sealed class Lang
     public string WindowClose { get; set; } = "Close";
     public string WindowNoThemes { get; set; } = "No themes found. Use \"Open theme folder\" and drop a .json file in there.";
     public string WindowHotkeyHint { get; set; } = "{hotkey} switches to the next theme";
+    public string WindowSettings { get; set; } = "Settings";
+    public string WindowDuplicate { get; set; } = "Copy & edit";
+    public string SettingAutostart { get; set; } = "Start with Windows";
+    public string SettingHook { get; set; } = "Replace the Windows volume bar";
+    public string SettingExternal { get; set; } = "Also show for other programs";
+    public string SettingScreen { get; set; } = "Show on";
+    public string ScreenPrimary { get; set; } = "main screen";
+    public string ScreenMouse { get; set; } = "screen with the mouse";
 
     // --- Meldungen ---
     public string HookWarning { get; set; } = "The volume keys could not be intercepted:\n{error}\n\nThe bar still works, but Windows shows its own one next to it.";

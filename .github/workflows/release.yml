@@ -1,0 +1,51 @@
+# Baut die drei Erzeugnisse auf GitHubs Rechnern und haengt sie an das
+# Release, sobald ein Tag "v..." kommt. Ohne Tag laufen nur Bau und Pruefung.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    permissions:
+      contents: write
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Inno Setup holen
+        run: choco install innosetup -y --no-progress
+
+      - name: Bauen
+        run: .\build.ps1
+
+      - name: Erzeugnisse aufheben
+        uses: actions/upload-artifact@v4
+        with:
+          name: Windows11-Soundbar-Changer
+          path: |
+            dist/Windows11-Soundbar-Changer-Setup.exe
+            dist/Windows11-Soundbar-Changer-portable.zip
+
+      - name: An das Release haengen
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = $env:GITHUB_REF_NAME
+          gh release view $tag 2>$null
+          if ($LASTEXITCODE -ne 0) {
+            gh release create $tag --title "Windows11-Soundbar Changer $($tag.TrimStart('v'))" --generate-notes
+          }
+          gh release upload $tag `
+            dist\Windows11-Soundbar-Changer-Setup.exe `
+            dist\Windows11-Soundbar-Changer-portable.zip --clobber

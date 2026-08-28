@@ -19,6 +19,14 @@
   "WindowClose": "Schließen",
   "WindowNoThemes": "Keine Themes gefunden. \"Theme-Ordner öffnen\" und eine .json hineinlegen.",
   "WindowHotkeyHint": "{hotkey} schaltet zum nächsten Theme",
+  "WindowSettings": "Einstellungen",
+  "WindowDuplicate": "Kopieren & ändern",
+  "SettingAutostart": "Mit Windows starten",
+  "SettingHook": "Windows-Lautstärkeleiste ersetzen",
+  "SettingExternal": "Auch bei anderen Programmen zeigen",
+  "SettingScreen": "Zeigen auf",
+  "ScreenPrimary": "Hauptbildschirm",
+  "ScreenMouse": "Bildschirm mit der Maus",
   "HookWarning": "Die Lautstärketasten ließen sich nicht abfangen:\n{error}\n\nDie Leiste zeigt trotzdem an, aber Windows blendet seine eigene daneben ein.",
   "ThemeError": "Theme \"{theme}\" ließ sich nicht lesen:\n{error}"
 }

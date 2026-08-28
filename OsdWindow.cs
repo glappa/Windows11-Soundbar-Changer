@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Threading;
+using Forms = System.Windows.Forms;
 
 namespace Windows11SoundbarChanger;
 
@@ -96,10 +97,40 @@ internal sealed class OsdWindow : Window
         BeginAnimation(OpacityProperty, anim);
     }
 
+    /// <summary>Arbeitsbereich des Bildschirms, auf dem die Leiste erscheinen
+    /// soll -- Hauptbildschirm oder der mit dem Mauszeiger. Windows rechnet in
+    /// Geraetepunkten, WPF in eigenen Einheiten; der Faktor dazwischen kommt
+    /// vom Fenster selbst, solange es schon einen Bildschirm kennt.</summary>
+    private Rect WorkArea()
+    {
+        if (!Program.ScreenChoice.Equals("mouse", StringComparison.OrdinalIgnoreCase))
+            return SystemParameters.WorkArea;
+
+        var screen = Forms.Screen.FromPoint(Forms.Cursor.Position);
+        if (screen == null) return SystemParameters.WorkArea;
+
+        double scale = 1;
+        var source = System.Windows.PresentationSource.FromVisual(this);
+        if (source?.CompositionTarget != null)
+        {
+            scale = source.CompositionTarget.TransformFromDevice.M11;
+        }
+        else
+        {
+            // Noch kein Fenstergriff da: Faktor aus dem Hauptbildschirm ableiten.
+            var primary = Forms.Screen.PrimaryScreen;
+            if (primary != null && primary.WorkingArea.Width > 0)
+                scale = SystemParameters.WorkArea.Width / primary.WorkingArea.Width;
+        }
+
+        var w = screen.WorkingArea;
+        return new Rect(w.Left * scale, w.Top * scale, w.Width * scale, w.Height * scale);
+    }
+
     /// <summary>Setzt das Fenster an die im Theme gewaehlte Ecke des Arbeitsbereichs.</summary>
     private void Place()
     {
-        var area = SystemParameters.WorkArea;
+        var area = WorkArea();
         double x, y;
 
         switch (_theme.Position.ToLowerInvariant())

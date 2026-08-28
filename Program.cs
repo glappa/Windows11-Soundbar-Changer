@@ -1,5 +1,7 @@
 using System.IO;
+using System.Text.Json.Nodes;
 using System.Windows;
+using Microsoft.Win32;
 using System.Windows.Threading;
 using Drawing = System.Drawing;
 using Forms = System.Windows.Forms;
@@ -26,6 +28,7 @@ internal static class Program
     private static Forms.NotifyIcon? _tray;
     private static ThemeWindow? _picker;
     private static FileSystemWatcher? _themeWatcher;
+    private static VolumeKeyHook? _hook;
     private static double _lastLevel = -1;
     private static bool _lastMute;
 
@@ -67,21 +70,7 @@ internal static class Program
         var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
         _osd = new OsdWindow(_theme, _lang);
 
-        VolumeKeyHook? hook = null;
-        if (_settings.HookVolumeKeys)
-        {
-            try
-            {
-                hook = new VolumeKeyHook(_settings.CycleThemeHotkey);
-                hook.KeyPressed += OnVolumeKey;
-                hook.CycleTheme += () => _osd.Dispatcher.BeginInvoke(CycleTheme);
-            }
-            catch (Exception ex)
-            {
-                Forms.MessageBox.Show(Lang.Fill(_lang.HookWarning, "error", ex.Message),
-                    "Windows11-Soundbar Changer", Forms.MessageBoxButtons.OK, Forms.MessageBoxIcon.Warning);
-            }
-        }
+        if (_settings.HookVolumeKeys) SetHook(true);
 
         // Aenderungen von aussen (Mixer, Medientasten anderer Programme, Scrollrad
         // auf der Taskleiste) merkt man nur durch Nachsehen.
@@ -100,10 +89,87 @@ internal static class Program
 
         int code = app.Run();
 
-        hook?.Dispose();
+        _hook?.Dispose();
         _themeWatcher?.Dispose();
         if (_tray != null) { _tray.Visible = false; _tray.Dispose(); }
         return code;
+    }
+
+    // ── Einstellungen zur Laufzeit ──────────────────────────────────────
+    internal static bool HookEnabled => _settings.HookVolumeKeys;
+    internal static bool ShowOnExternal => _settings.ShowOnExternalChange;
+    internal static string ScreenChoice => _settings.Screen;
+
+    /// <summary>Tastenhaken an- oder abschalten, ohne Neustart. Aus heisst:
+    /// Windows zeigt wieder seine eigene Leiste.</summary>
+    internal static void SetHook(bool on)
+    {
+        _settings.HookVolumeKeys = on;
+        _settings.Save();
+
+        if (!on)
+        {
+            _hook?.Dispose();
+            _hook = null;
+            return;
+        }
+        if (_hook != null) return;
+
+        try
+        {
+            _hook = new VolumeKeyHook(_settings.CycleThemeHotkey);
+            _hook.KeyPressed += OnVolumeKey;
+            _hook.CycleTheme += () => _osd.Dispatcher.BeginInvoke(CycleTheme);
+        }
+        catch (Exception ex)
+        {
+            _settings.HookVolumeKeys = false;
+            _settings.Save();
+            Forms.MessageBox.Show(Lang.Fill(_lang.HookWarning, "error", ex.Message),
+                "Windows11-Soundbar Changer", Forms.MessageBoxButtons.OK, Forms.MessageBoxIcon.Warning);
+        }
+    }
+
+    internal static void SetShowOnExternal(bool on)
+    {
+        _settings.ShowOnExternalChange = on;
+        _settings.Save();
+    }
+
+    internal static void SetScreen(string choice)
+    {
+        _settings.Screen = choice;
+        _settings.Save();
+        _osd.ShowVolume(SafeLevel(), SafeMute());
+    }
+
+    // ── Autostart (derselbe Eintrag, den auch der Installer setzt) ──────
+    private const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
+    private const string RunName = "Windows11-Soundbar Changer";
+
+    internal static bool AutostartEnabled
+    {
+        get
+        {
+            try
+            {
+                using var key = Registry.CurrentUser.OpenSubKey(RunKey);
+                return key?.GetValue(RunName) != null;
+            }
+            catch (Exception) { return false; }
+        }
+    }
+
+    internal static void SetAutostart(bool on)
+    {
+        try
+        {
+            using var key = Registry.CurrentUser.CreateSubKey(RunKey);
+            if (key == null) return;
+            if (on) key.SetValue(RunName, "\"" + Environment.ProcessPath + "\"");
+            else key.DeleteValue(RunName, false);
+        }
+        catch (Exception) { /* gesperrte Registry -- dann eben nicht */ }
     }
 
     // ── Tasten ──────────────────────────────────────────────────────────
@@ -242,6 +308,39 @@ internal static class Program
             _picker.ReloadList();
             if (_picker.WindowState == WindowState.Minimized) _picker.WindowState = WindowState.Normal;
             _picker.Activate();
+        }
+    }
+
+    /// <summary>Aktives Theme als neue Datei kopieren, umschalten und im
+    /// Editor oeffnen -- der schnellste Weg zu einem eigenen Look.</summary>
+    internal static void DuplicateTheme(string id)
+    {
+        try
+        {
+            string source = Path.Combine(ThemeDir, id + ".json");
+            if (!File.Exists(source)) return;
+
+            string newId = id;
+            for (int n = 2; n < 100; n++)
+            {
+                newId = id + "-" + n;
+                if (!File.Exists(Path.Combine(ThemeDir, newId + ".json"))) break;
+            }
+            string target = Path.Combine(ThemeDir, newId + ".json");
+
+            // Anzeigename mitziehen, sonst heissen zwei Themes gleich
+            var node = JsonNode.Parse(File.ReadAllText(source)) as JsonObject ?? new JsonObject();
+            string oldName = node["Name"]?.GetValue<string>() ?? id;
+            node["Name"] = oldName + " " + newId[(newId.LastIndexOf('-') + 1)..];
+            File.WriteAllText(target, node.ToJsonString(new System.Text.Json.JsonSerializerOptions { WriteIndented = true }));
+
+            ApplyTheme(newId);
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("notepad.exe", "\"" + target + "\"") { UseShellExecute = true });
+        }
+        catch (Exception ex)
+        {
+            Forms.MessageBox.Show(ex.Message, "Windows11-Soundbar Changer",
+                Forms.MessageBoxButtons.OK, Forms.MessageBoxIcon.Warning);
         }
     }
 

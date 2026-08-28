@@ -56,6 +56,14 @@ ihn einfach direkt ins Theme.
 | `WindowClose` | `Close` |
 | `WindowNoThemes` | `No themes found. …` |
 | `WindowHotkeyHint` | `{hotkey} switches to the next theme` |
+| `WindowSettings` | `Settings` |
+| `WindowDuplicate` | `Copy & edit` |
+| `SettingAutostart` | `Start with Windows` |
+| `SettingHook` | `Replace the Windows volume bar` |
+| `SettingExternal` | `Also show for other programs` |
+| `SettingScreen` | `Show on` |
+| `ScreenPrimary` | `main screen` |
+| `ScreenMouse` | `screen with the mouse` |
 
 ### Meldungen
 

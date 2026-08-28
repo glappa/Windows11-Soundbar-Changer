@@ -19,6 +19,14 @@
   "WindowClose": "Close",
   "WindowNoThemes": "No themes found. Use \"Open theme folder\" and drop a .json file in there.",
   "WindowHotkeyHint": "{hotkey} switches to the next theme",
+  "WindowSettings": "Settings",
+  "WindowDuplicate": "Copy & edit",
+  "SettingAutostart": "Start with Windows",
+  "SettingHook": "Replace the Windows volume bar",
+  "SettingExternal": "Also show for other programs",
+  "SettingScreen": "Show on",
+  "ScreenPrimary": "main screen",
+  "ScreenMouse": "screen with the mouse",
   "HookWarning": "The volume keys could not be intercepted:\n{error}\n\nThe bar still works, but Windows shows its own one next to it.",
   "ThemeError": "Theme \"{theme}\" could not be read:\n{error}"
 }
