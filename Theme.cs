@@ -26,6 +26,9 @@ public sealed class Theme
     public string BorderColor { get; set; } = "#00FFFF";
     public double BorderThickness { get; set; } = 3;
     public double CornerRadius { get; set; } = 0;
+    /// <summary>Rundung der beiden unteren Ecken. -1 = wie
+    /// <see cref="CornerRadius"/>. Windows XP rundet nur oben.</summary>
+    public double CornerRadiusBottom { get; set; } = -1;
 
     // --- Schrift ---
     public string FontFamily { get; set; } = "Comic Sans MS";
@@ -40,7 +43,9 @@ public sealed class Theme
     public bool ShowPercentSign { get; set; } = true;
 
     // --- Balken ---
-    /// <summary>"blocks" = Kloetzchen wie ein alter Equalizer, "groove" = Rille mit Schieber.</summary>
+    /// <summary>"blocks" = Kloetzchen wie ein alter Equalizer, "groove" = Rille
+    /// mit Schieber, "chunks" = Fortschrittsbloecke in einer vertieften Rinne
+    /// wie bei Windows XP.</summary>
     public string BarStyle { get; set; } = "blocks";
     public int BlockCount { get; set; } = 25;
     public string FillColor { get; set; } = "#FF00FF";
@@ -51,6 +56,24 @@ public sealed class Theme
     public string GrooveBorderColor { get; set; } = "#555555";
     public string KnobColor { get; set; } = "#FFFFFF";
     public double BarHeight { get; set; } = 18;
+
+    // --- Titelleiste (Fensterlook, z.B. Windows XP) ---
+    /// <summary>Kopfzeile im Fensterlook: die Beschriftung wandert aus der
+    /// Anzeige hinauf in eine eigene Leiste, darunter bleiben Balken und Zahl.</summary>
+    public bool TitleBar { get; set; } = false;
+    public string TitleBarColor { get; set; } = "#0A55D6";
+    /// <summary>Optional: zweite Farbe -- die Leiste laeuft dann von links
+    /// nach rechts durch.</summary>
+    public string TitleBarColorEnd { get; set; } = "";
+    public string TitleBarTextColor { get; set; } = "#FFFFFF";
+    public double TitleBarHeight { get; set; } = 27;
+    /// <summary>Lautsprecher links in der Leiste -- mit rotem Kreuz, sobald
+    /// der Ton aus ist.</summary>
+    public bool TitleBarIcon { get; set; } = false;
+    /// <summary>Schliessknopf rechts. Reine Zierde: die Anzeige nimmt keine
+    /// Mausklicks an.</summary>
+    public bool TitleBarButton { get; set; } = false;
+    public string TitleBarButtonColor { get; set; } = "#E2543C";
 
     // --- Stumm ---
     public string MuteColor { get; set; } = "#FF4444";
@@ -70,6 +93,9 @@ public sealed class Theme
     public double OffsetY { get; set; } = 90;
     public int VisibleMs { get; set; } = 1600;
     public int FadeMs { get; set; } = 200;
+
+    /// <summary>Untere Rundung, aufgeloest: -1 heisst "wie oben".</summary>
+    [JsonIgnore] public double BottomRadius => CornerRadiusBottom < 0 ? CornerRadius : CornerRadiusBottom;
 
     /// <summary>Dateiname ohne .json -- wird beim Laden gesetzt, steht in keiner Datei.</summary>
     [JsonIgnore] public string Id { get; set; } = "";

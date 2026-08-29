@@ -35,6 +35,7 @@ halbfertige Datei ist also kein Problem. Farben schreibt man als `#RRGGBB`
 | `BorderColor` | `#00FFFF` | Rahmenfarbe |
 | `BorderThickness` | `3` | Rahmenstaerke |
 | `CornerRadius` | `0` | Eckenrundung. Die Leiste wird auf diese Form beschnitten &mdash; keine Zipfel |
+| `CornerRadiusBottom` | `-1` | Rundung der beiden **unteren** Ecken; `-1` heisst "wie oben". Windows XP rundet nur oben |
 
 ### Schrift
 
@@ -52,15 +53,37 @@ halbfertige Datei ist also kein Problem. Farben schreibt man als `#RRGGBB`
 
 | Feld | Standard | Bedeutung |
 |---|---|---|
-| `BarStyle` | `blocks` | `blocks` = Kloetzchen wie ein Equalizer, `groove` = Rille mit Schieber |
+| `BarStyle` | `blocks` | `blocks` = Kloetzchen wie ein Equalizer, `groove` = Rille mit Schieber, `chunks` = Fortschrittsbloecke in einer Rinne wie bei Windows XP |
 | `BarHeight` | `18` | Hoehe des Balkens |
 | `BlockCount` | `25` | Anzahl der Kloetzchen (nur bei `blocks`) |
 | `FillColor` | `#FF00FF` | Farbe des gefuellten Teils |
-| `FillColorEnd` | leer | Zweite Farbe: die Kloetzchen laufen von `FillColor` nach `FillColorEnd` durch |
+| `FillColorEnd` | leer | Zweite Farbe. Bei `blocks` laufen die Kloetzchen von links nach rechts durch, bei `chunks` jeder Block von oben nach unten |
 | `EmptyColor` | `#1A1A1A` | Farbe der leeren Kloetzchen |
-| `GrooveColor` | `#0A0A0A` | Farbe der Rille (nur bei `groove`) |
+| `GrooveColor` | `#0A0A0A` | Farbe der Rille (bei `groove` und `chunks`) |
 | `GrooveBorderColor` | `#555555` | Kante der Rille |
 | `KnobColor` | `#FFFFFF` | Farbe des Schiebers |
+
+### Titelleiste (Fensterlook)
+
+Mit `TitleBar` wird aus der Leiste ein kleines Fenster: die Beschriftung
+wandert nach oben in eine eigene Leiste, darunter bleiben Balken und
+Prozentzahl. So sind die beiden XP-Themes gebaut.
+
+| Feld | Standard | Bedeutung |
+|---|---|---|
+| `TitleBar` | `false` | Titelleiste an. `TitleText` steht dann dort oben, nicht mehr neben der Zahl |
+| `TitleBarColor` | `#0A55D6` | Farbe der Titelleiste |
+| `TitleBarColorEnd` | leer | Zweite Farbe: die Leiste laeuft von links nach rechts durch |
+| `TitleBarTextColor` | `#FFFFFF` | Farbe der Schrift dort oben (`TitleColor` gilt dann nicht mehr) |
+| `TitleBarHeight` | `27` | Hoehe der Titelleiste |
+| `TitleBarIcon` | `false` | Lautsprecher links &mdash; bei Stumm mit rotem Kreuz |
+| `TitleBarButton` | `false` | Schliessknopf rechts. Reine Zierde: die Anzeige nimmt keine Klicks an |
+| `TitleBarButtonColor` | `#E2543C` | Farbe dieses Knopfes |
+
+Ueber die Titelleiste legt sich immer ein Glanz von oben &mdash; hell oben,
+ein Hauch Schatten unten. Er passt sich der gewaehlten Farbe an, es gibt also
+nichts einzustellen. Das **Auswahlfenster** uebernimmt dieselbe Titelleiste,
+sobald ein Theme mit `TitleBar` aktiv ist.
 
 ### Stumm
 
@@ -145,6 +168,13 @@ der Auswahl.
   Verlauf &mdash; sehr wirkungsvoll bei vielen Kloetzchen.
 * **Kein Neon?** `Glow`, `Scanlines` und `Stars` auf `false`, `CornerRadius`
   hoch, duenner Rahmen &mdash; siehe `win11-schlicht`.
+* **Ein Fenster statt einer Leiste?** `TitleBar` auf `true`, `BarStyle` auf
+  `chunks`, `CornerRadiusBottom` auf `0` &mdash; siehe `windows-xp`. Der
+  Rahmen (`BorderColor`) sollte dieselbe Farbe haben wie die Titelleiste,
+  sonst wirkt das Fenster wie zusammengeklebt.
+* **Nachsehen ohne Tastendruck**: `Windows11SoundbarChanger.exe --theme meins
+  --shotbar bild.png` zeichnet die Leiste in eine Datei, `--muted` dazu zeigt
+  sie stumm.
 * **Position testen**: `OffsetY` ist der Abstand zur Bildschirmkante. Bei
   `bottom-*` also Abstand nach unten.
 * Kaputte Dateien werden uebersprungen, nicht angemeckert &mdash; steht ein

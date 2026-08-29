@@ -54,15 +54,23 @@ internal static class Program
         _lang = LoadLang(_settings.Language);
         _theme = LoadTheme(_settings.Theme);
 
-        // Bild vom Fenster zeichnen und wieder gehen -- vor der Einzelstart-Sperre,
-        // damit das auch klappt, waehrend das Programm schon laeuft.
+        // Bild zeichnen und wieder gehen -- vor der Einzelstart-Sperre, damit das
+        // auch klappt, waehrend das Programm schon laeuft.
         for (int i = 0; i < args.Length - 1; i++)
+        {
             if (args[i] == "--shot")
             {
                 _ = new Application();
                 SaveWindowImage(args[i + 1]);
                 return 0;
             }
+            if (args[i] == "--shotbar")
+            {
+                _ = new Application();
+                SaveBarImage(args[i + 1], args.Contains("--muted"));
+                return 0;
+            }
+        }
 
         using var mutex = new Mutex(true, "Windows11SoundbarChanger_SingleInstance", out bool isFirst);
         if (!isFirst) return 0;   // laeuft schon
@@ -389,16 +397,50 @@ internal static class Program
     {
         var window = new ThemeWindow();
         if (window.Content is not FrameworkElement content) return;
+        SavePng(content, window.Width, window.Height, path);
+    }
 
-        content.Width = window.Width;
-        content.Height = window.Height;
-        content.Measure(new Size(window.Width, window.Height));
-        content.Arrange(new Rect(0, 0, window.Width, window.Height));
+    /// <summary>Dasselbe fuer die Leiste allein -- so entstehen die Bilder in
+    /// der Doku, und ein neues Theme laesst sich pruefen, ohne die Tasten zu
+    /// druecken. Rundherum bleibt Rand, damit ein Neonschein nicht abgeschnitten
+    /// wird.</summary>
+    private static void SaveBarImage(string path, bool muted)
+    {
+        var bar = new BarVisual(_theme, _lang)
+        {
+            Width = _theme.Width,
+            Height = _theme.Height,
+            HorizontalAlignment = System.Windows.HorizontalAlignment.Center,
+            VerticalAlignment = System.Windows.VerticalAlignment.Center,
+        };
+        // Die Leiste sitzt mittig in einer groesseren Flaeche -- der freie Rand
+        // kommt also aus der Groesse, nicht aus einem Rand am Element selbst
+        // (der wuerde beim Zeichnen rechts und unten abgeschnitten).
+        var host = new System.Windows.Controls.Grid();
+        host.Children.Add(bar);
+
+        double w = _theme.Width + 32, h = _theme.Height + 32;
+        host.Measure(new Size(w, h));
+        host.Arrange(new Rect(0, 0, w, h));
+        host.UpdateLayout();
+        // Erst jetzt steht die Breite fest -- Rille und Bloecke rechnen damit.
+        bar.SetLevel(0.62, muted);
+        host.UpdateLayout();
+
+        SavePng(host, w, h, path);
+    }
+
+    private static void SavePng(FrameworkElement content, double width, double height, string path)
+    {
+        content.Width = width;
+        content.Height = height;
+        content.Measure(new Size(width, height));
+        content.Arrange(new Rect(0, 0, width, height));
         content.UpdateLayout();
 
         const double scale = 2;   // doppelte Aufloesung, damit Schrift scharf bleibt
         var bmp = new System.Windows.Media.Imaging.RenderTargetBitmap(
-            (int)(window.Width * scale), (int)(window.Height * scale),
+            (int)(width * scale), (int)(height * scale),
             96 * scale, 96 * scale, System.Windows.Media.PixelFormats.Pbgra32);
         bmp.Render(content);
 

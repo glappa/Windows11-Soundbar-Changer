@@ -37,10 +37,15 @@ oder den Eintrag im Startmenue; dabei verschwindet auch der Autostart-Eintrag.
 | `vaporwave` &mdash; runde Ecken, Verlauf von Pink nach Violett | ![](doc/vaporwave.png) |
 | `bernstein-crt` &mdash; alte Bernsteinroehre mit Schieber | ![](doc/bernstein-crt.png) |
 | `win11-schlicht` &mdash; dezent dunkel, nah am Original | ![](doc/win11-schlicht.png) |
+| `windows-xp` &mdash; Luna in Blau: Titelleiste mit Verlauf, Lautsprecher, gruene Fortschrittsbloecke | ![](doc/windows-xp.png) |
+| `windows-xp-silber` &mdash; dasselbe Fenster in Luna Silber | ![](doc/windows-xp-silber.png) |
 
-Stumm sieht so aus (Farbe und Text kommen aus dem Theme bzw. der Sprache):
+Stumm sieht so aus (Farbe und Text kommen aus dem Theme bzw. der Sprache; im
+XP-Fenster bekommt der Lautsprecher ein rotes Kreuz):
 
-![Stumm](doc/stumm.png)
+| Glappa Neon | Windows XP |
+|---|---|
+| ![Stumm](doc/stumm.png) | ![Stumm in XP](doc/windows-xp-stumm.png) |
 
 ## Theme wechseln &mdash; drei Wege
 
@@ -57,6 +62,11 @@ wie die Leiste. Wer umschaltet, sieht das Fenster mitwechseln:
 | Glappa Neon | Vaporwave (auf Deutsch) |
 |---|---|
 | ![Auswahlfenster in Neon](doc/fenster-neon.png) | ![Auswahlfenster in Vaporwave](doc/fenster-vaporwave.png) |
+
+Bringt ein Theme eine eigene Titelleiste mit &mdash; wie die beiden
+XP-Themes &mdash;, dann traegt das Fenster sie ebenfalls:
+
+![Auswahlfenster in Windows XP](doc/fenster-xp.png)
 
 Die Wahl wird in `settings.json` gemerkt und gilt nach dem Neustart weiter.
 Wer eine Theme-Datei bearbeitet und speichert, sieht die Aenderung **sofort**
@@ -143,6 +153,7 @@ Startschalter fuers Ausprobieren:
 | `--test` | Leiste beim Start einmal zeigen |
 | `--themes` | Auswahlfenster gleich oeffnen |
 | `--shot <datei.png>` | Bild des Auswahlfensters speichern und beenden (fuer die Doku) |
+| `--shotbar <datei.png>` | Bild der Leiste allein speichern und beenden; mit `--muted` stumm |
 
 ## settings.json
 

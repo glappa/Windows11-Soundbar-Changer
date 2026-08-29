@@ -282,10 +282,25 @@ internal sealed class ThemeWindow : Window
     }
 
     /// <summary>Eigene Titelleiste: Name links, Verkleinern und Schliessen
-    /// rechts, zum Verschieben anfassbar.</summary>
+    /// rechts, zum Verschieben anfassbar. Bringt das Theme selbst eine
+    /// Titelleiste mit (Windows XP), traegt dieses Fenster dieselbe.</summary>
     private UIElement BuildTitleBar(Lang lang)
     {
-        var grid = new Grid { Background = new SolidColorBrush(Mix(_bg, _card, 0.6)) };
+        var theme = Program.CurrentTheme;
+        bool ownBar = theme.TitleBar;
+        var barText = ownBar ? Theme.ParseColor(theme.TitleBarTextColor, Colors.White) : _text;
+
+        var grid = new Grid
+        {
+            Background = ownBar ? BarVisual.CaptionBrush(theme) : new SolidColorBrush(Mix(_bg, _card, 0.6)),
+            Height = ownBar ? Math.Max(28, theme.TitleBarHeight + 4) : double.NaN,
+        };
+        if (ownBar)
+        {
+            var gloss = new System.Windows.Shapes.Rectangle { Fill = BarVisual.Gloss(), IsHitTestVisible = false };
+            Grid.SetColumnSpan(gloss, 2);   // sonst liegt der Glanz nur ueber der linken Spalte
+            grid.Children.Add(gloss);
+        }
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
@@ -305,7 +320,7 @@ internal sealed class ThemeWindow : Window
                 Width = 3,
                 Height = h,
                 Margin = new Thickness(1, 0, 1, 0),
-                Fill = new SolidColorBrush(_accent),
+                Fill = new SolidColorBrush(ownBar ? barText : _accent),
                 VerticalAlignment = System.Windows.VerticalAlignment.Bottom,
             });
         }
@@ -313,18 +328,21 @@ internal sealed class ThemeWindow : Window
         name.Children.Add(new TextBlock
         {
             Text = lang.WindowTitle,
-            Foreground = new SolidColorBrush(_text),
+            Foreground = new SolidColorBrush(barText),
             FontFamily = _titleFont,
             FontSize = 13,
             FontWeight = FontWeights.SemiBold,
             VerticalAlignment = System.Windows.VerticalAlignment.Center,
+            Effect = ownBar
+                ? new DropShadowEffect { Color = Colors.Black, BlurRadius = 3, ShadowDepth = 1, Direction = 315, Opacity = 0.55 }
+                : null,
         });
         Grid.SetColumn(name, 0);
         grid.Children.Add(name);
 
-        var chrome = new StackPanel { Orientation = Orientation.Horizontal };
-        chrome.Children.Add(ChromeButton("–", () => WindowState = WindowState.Minimized));
-        chrome.Children.Add(ChromeButton("✕", Close));
+        var chrome = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = System.Windows.VerticalAlignment.Center };
+        chrome.Children.Add(ChromeButton("–", () => WindowState = WindowState.Minimized, ownBar ? barText : (Color?)null));
+        chrome.Children.Add(ChromeButton("✕", Close, ownBar ? barText : (Color?)null));
         Grid.SetColumn(chrome, 1);
         grid.Children.Add(chrome);
 
@@ -401,9 +419,12 @@ internal sealed class ThemeWindow : Window
         return b;
     }
 
-    private Button ChromeButton(string glyph, Action onClick)
+    private Button ChromeButton(string glyph, Action onClick, Color? ink = null)
     {
         var b = new Button { Content = glyph, Style = (Style)Resources["Chrome"] };
+        // Auf einer farbigen Titelleiste braucht das Zeichen deren Schriftfarbe,
+        // sonst verschwindet es im Verlauf.
+        if (ink != null) b.Foreground = new SolidColorBrush(ink.Value);
         b.Click += (_, _) => onClick();
         return b;
     }
