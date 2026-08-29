@@ -5,6 +5,7 @@ using System.Windows.Input;
 using System.Windows.Markup;
 using System.Windows.Media;
 using System.Windows.Media.Effects;
+using System.Windows.Shell;
 using Brush = System.Windows.Media.Brush;
 using Button = System.Windows.Controls.Button;
 using Color = System.Windows.Media.Color;
@@ -35,10 +36,15 @@ internal sealed class ThemeWindow : Window
     private Border _settingsHost = new();
     private bool _switchingLang;
 
-    // Windows 11 zieht um jedes Fenster eine eigene Randlinie -- bei einem
-    // randlosen Fenster bleibt davon oben ein heller Strich stehen, der zu
-    // keinem Theme passt. Diese Linie laesst sich per DWM abschalten.
+    // Windows zieht um jedes Fenster einen eigenen Rahmen. Bei einem randlosen
+    // Fenster bleibt davon oben ein Strich im Fenster stehen -- der laesst sich
+    // nicht wegfaerben, sondern nur abbestellen: WindowChrome mit
+    // GlassFrameThickness 0 haelt den Rahmen komplett aus dem Fenster heraus.
+    // Die DWM-Schalter setzen zusaetzlich die Randfarbe auf "keine" und halten
+    // die Ecken dunkel -- fuer den Rand ausserhalb des Fensters.
     private const int DwmDarkMode = 20;
+    private const int DwmCornerPreference = 33;
+    private const int DwmCornerRound = 2;
     private const int DwmBorderColor = 34;
     private const uint DwmColorNone = 0xFFFFFFFE;
 
@@ -59,12 +65,25 @@ internal sealed class ThemeWindow : Window
         WindowStyle = WindowStyle.None;      // eigene Titelleiste, siehe BuildTitleBar
         ResizeMode = ResizeMode.CanResize;
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
+
+        // Ohne Glasrahmen ist der Strich oben wirklich weg. Groesse aendern
+        // geht weiter: dafuer sorgt der unsichtbare Ziehrand.
+        WindowChrome.SetWindowChrome(this, new WindowChrome
+        {
+            CaptionHeight = 0,                          // Titelleiste faengt die Maus selbst
+            GlassFrameThickness = new Thickness(0),
+            ResizeBorderThickness = new Thickness(6),
+            CornerRadius = new CornerRadius(0),
+            UseAeroCaptionButtons = false,
+        });
+
         Rebuild();
     }
 
-    /// <summary>Helle Systemlinie am Fensterrand loswerden und die
-    /// Fensterecken dunkel halten. Aeltere Windows-Fassungen kennen die
-    /// Schalter nicht -- dann passiert einfach nichts.</summary>
+    /// <summary>Randfarbe abbestellen und die Fensterecken dunkel halten --
+    /// das betrifft den Rand *ausserhalb* des Fensters. Aeltere
+    /// Windows-Fassungen kennen die Schalter nicht, dann passiert einfach
+    /// nichts.</summary>
     private void DropSystemBorder()
     {
         var hwnd = new System.Windows.Interop.WindowInteropHelper(this).Handle;
@@ -72,6 +91,12 @@ internal sealed class ThemeWindow : Window
 
         int none = unchecked((int)DwmColorNone);
         DwmSetWindowAttribute(hwnd, DwmBorderColor, ref none, sizeof(int));
+
+        // Ohne Systemrahmen rundet Windows die Ecken nicht mehr von selbst --
+        // hier wieder anfordern, sonst steht ein eckiger Kasten auf dem
+        // Bildschirm.
+        int round = DwmCornerRound;
+        DwmSetWindowAttribute(hwnd, DwmCornerPreference, ref round, sizeof(int));
 
         int dark = Luminance(_bg) > 0.55 ? 0 : 1;
         DwmSetWindowAttribute(hwnd, DwmDarkMode, ref dark, sizeof(int));
