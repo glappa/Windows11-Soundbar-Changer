@@ -31,6 +31,7 @@ internal static class Program
     private static VolumeKeyHook? _hook;
     private static double _lastLevel = -1;
     private static bool _lastMute;
+    private static string? _lastDevice;
 
     internal static string ThemeDir => Path.Combine(AppContext.BaseDirectory, "themes");
     internal static string LangDir => Path.Combine(AppContext.BaseDirectory, "lang");
@@ -91,6 +92,7 @@ internal static class Program
 
         _lastLevel = SafeLevel();
         _lastMute = SafeMute();
+        _lastDevice = CoreAudio.DeviceId;
         if (args.Contains("--test")) ShowNow();
         if (args.Contains("--themes")) OpenPicker();
 
@@ -214,6 +216,7 @@ internal static class Program
     {
         _lastLevel = SafeLevel();
         _lastMute = SafeMute();
+        _lastDevice = CoreAudio.DeviceId;
         _osd.ShowVolume(_lastLevel, _lastMute);
     }
 
@@ -221,6 +224,17 @@ internal static class Program
     {
         double level = SafeLevel();
         bool mute = SafeMute();
+
+        // Anderes Ausgabegeraet gewaehlt: dessen Pegel ist neu, aber niemand hat
+        // die Lautstaerke verstellt -- merken, nicht anzeigen.
+        if (CoreAudio.DeviceId != _lastDevice)
+        {
+            _lastDevice = CoreAudio.DeviceId;
+            _lastLevel = level;
+            _lastMute = mute;
+            return;
+        }
+
         if (Math.Abs(level - _lastLevel) < 0.0005 && mute == _lastMute) return;
 
         _lastLevel = level;

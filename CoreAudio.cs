@@ -20,6 +20,42 @@ internal static class CoreAudio
     {
         [PreserveSig] int EnumAudioEndpoints(int dataFlow, int stateMask, out IntPtr collection);
         [PreserveSig] int GetDefaultAudioEndpoint(int dataFlow, int role, out IMMDevice device);
+        [PreserveSig] int GetDevice([MarshalAs(UnmanagedType.LPWStr)] string id, out IMMDevice device);
+        [PreserveSig] int RegisterEndpointNotificationCallback(IMMNotificationClient client);
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct PropertyKey
+    {
+        public Guid FormatId;
+        public int PropertyId;
+    }
+
+    [ComImport, Guid("7991EEC9-7E89-4D85-8390-6C703CEC60C0"),
+     InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    private interface IMMNotificationClient
+    {
+        [PreserveSig] int OnDeviceStateChanged([MarshalAs(UnmanagedType.LPWStr)] string id, int state);
+        [PreserveSig] int OnDeviceAdded([MarshalAs(UnmanagedType.LPWStr)] string id);
+        [PreserveSig] int OnDeviceRemoved([MarshalAs(UnmanagedType.LPWStr)] string id);
+        [PreserveSig] int OnDefaultDeviceChanged(int dataFlow, int role, [MarshalAs(UnmanagedType.LPWStr)] string? id);
+        [PreserveSig] int OnPropertyValueChanged([MarshalAs(UnmanagedType.LPWStr)] string id, PropertyKey key);
+    }
+
+    /// <summary>Windows meldet hier, wenn ein anderes Ausgabegeraet gewaehlt
+    /// wird. Der Anruf kommt auf einem fremden Thread -- also nur vormerken.</summary>
+    private sealed class DeviceWatcher : IMMNotificationClient
+    {
+        public int OnDefaultDeviceChanged(int dataFlow, int role, string? id)
+        {
+            if (dataFlow == Render && role == Multimedia) _stale = true;
+            return 0;
+        }
+
+        public int OnDeviceStateChanged(string id, int state) => 0;
+        public int OnDeviceAdded(string id) => 0;
+        public int OnDeviceRemoved(string id) => 0;
+        public int OnPropertyValueChanged(string id, PropertyKey key) => 0;
     }
 
     [ComImport, Guid("D666063F-1587-4E43-81F1-B948E807363F"),
@@ -28,6 +64,8 @@ internal static class CoreAudio
     {
         [PreserveSig] int Activate(ref Guid iid, int clsCtx, IntPtr activationParams,
                                    [MarshalAs(UnmanagedType.IUnknown)] out object iface);
+        [PreserveSig] int OpenPropertyStore(int access, out IntPtr store);
+        [PreserveSig] int GetId([MarshalAs(UnmanagedType.LPWStr)] out string id);
     }
 
     /* Reihenfolge = Reihenfolge in der COM-Tabelle. Auch die Methoden, die
@@ -55,26 +93,57 @@ internal static class CoreAudio
         [PreserveSig] int VolumeStepDown(ref Guid eventContext);
     }
 
+    private const int Render = 0;        // eRender = Wiedergabe
+    private const int Multimedia = 1;    // eMultimedia
+
+    private static readonly DeviceWatcher Watcher = new();   // festhalten, sonst raeumt der GC ihn weg
+    private static volatile bool _stale;
+
+    private static IMMDeviceEnumerator? _enumerator;
     private static IAudioEndpointVolume? _endpoint;
+    private static string? _endpointId;
     private static Guid _ctx = Guid.Empty;
 
+    /// <summary>Kennung des Geraets, das zuletzt angesprochen wurde. Aendert sie
+    /// sich, wurde in Windows ein anderes Ausgabegeraet gewaehlt.</summary>
+    public static string? DeviceId => _endpointId;
+
+    /// <summary>Lautstaerkeregler des Geraets, das JETZT in Windows als Ausgabe
+    /// gewaehlt ist. Der Regler eines abgewaehlten Geraets funktioniert naemlich
+    /// klaglos weiter -- wer ihn behaelt, verstellt nach dem Wechsel vom
+    /// Kopfhoerer zum Headset still das falsche Geraet.</summary>
     private static IAudioEndpointVolume Endpoint
     {
         get
         {
-            if (_endpoint != null) return _endpoint;
-            var enumerator = (IMMDeviceEnumerator)new MMDeviceEnumerator();
-            // 0 = eRender (Wiedergabe), 1 = eMultimedia
-            Marshal.ThrowExceptionForHR(enumerator.GetDefaultAudioEndpoint(0, 1, out var device));
+            if (_endpoint != null && !_stale) return _endpoint;
+
+            if (_enumerator == null)
+            {
+                var enumerator = (IMMDeviceEnumerator)new MMDeviceEnumerator();
+                Check(enumerator.RegisterEndpointNotificationCallback(Watcher));
+                _enumerator = enumerator;
+            }
+
+            // Erst zuruecksetzen, dann fragen: wechselt das Geraet genau
+            // dazwischen, wird beim naechsten Zugriff noch einmal geholt.
+            _stale = false;
+            _endpoint = null;
+            Check(_enumerator.GetDefaultAudioEndpoint(Render, Multimedia, out var device));
+            Check(device.GetId(out var id));
             var iid = typeof(IAudioEndpointVolume).GUID;
-            Marshal.ThrowExceptionForHR(device.Activate(ref iid, 23 /* CLSCTX_ALL */, IntPtr.Zero, out var obj));
+            Check(device.Activate(ref iid, 23 /* CLSCTX_ALL */, IntPtr.Zero, out var obj));
+            _endpointId = id;
             _endpoint = (IAudioEndpointVolume)obj;
             return _endpoint;
         }
     }
 
-    /// <summary>Nach einem Geraetewechsel (Kopfhoerer raus) ist der alte
-    /// Zeiger tot -- dann einfach neu holen statt abstuerzen.</summary>
+    private static void Check(int hr) => Marshal.ThrowExceptionForHR(hr);
+
+    /// <summary>Ist das Geraet abgezogen oder der Windows-Audiodienst neu
+    /// gestartet, ist der alte Zeiger tot -- dann einfach neu holen statt
+    /// abstuerzen.</summary>
     private static T Retry<T>(Func<IAudioEndpointVolume, T> action)
     {
         try
@@ -83,6 +152,7 @@ internal static class CoreAudio
         }
         catch (Exception)
         {
+            _enumerator = null;
             _endpoint = null;
             return action(Endpoint);
         }
@@ -91,25 +161,25 @@ internal static class CoreAudio
     /// <summary>Pegel 0..1 des Standard-Wiedergabegeraets.</summary>
     public static float GetVolume() => Retry(e =>
     {
-        e.GetMasterVolumeLevelScalar(out var v);
+        Check(e.GetMasterVolumeLevelScalar(out var v));
         return v;
     });
 
     public static void SetVolume(float value) => Retry<object?>(e =>
     {
-        e.SetMasterVolumeLevelScalar(Math.Clamp(value, 0f, 1f), ref _ctx);
+        Check(e.SetMasterVolumeLevelScalar(Math.Clamp(value, 0f, 1f), ref _ctx));
         return null;
     });
 
     public static bool GetMute() => Retry(e =>
     {
-        e.GetMute(out var m);
+        Check(e.GetMute(out var m));
         return m;
     });
 
     public static void SetMute(bool mute) => Retry<object?>(e =>
     {
-        e.SetMute(mute, ref _ctx);
+        Check(e.SetMute(mute, ref _ctx));
         return null;
     });
 
@@ -119,13 +189,13 @@ internal static class CoreAudio
     /// selbst benutzt (in der Regel 2 %).</summary>
     public static void StepUp() => Retry<object?>(e =>
     {
-        e.VolumeStepUp(ref _ctx);
+        Check(e.VolumeStepUp(ref _ctx));
         return null;
     });
 
     public static void StepDown() => Retry<object?>(e =>
     {
-        e.VolumeStepDown(ref _ctx);
+        Check(e.VolumeStepDown(ref _ctx));
         return null;
     });
 }
