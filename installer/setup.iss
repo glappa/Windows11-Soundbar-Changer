@@ -10,7 +10,7 @@
 
 #define AppName        "Windows11-Soundbar Changer"
 #define AppShortName   "Windows11SoundbarChanger"
-#define AppVersion     "1.0.0"
+#define AppVersion     "1.1.2"
 #define AppPublisher   "glappa.de"
 #define AppUrl         "https://github.com/glappa/Windows11-Soundbar-Changer"
 #define AppExe         "Windows11SoundbarChanger.exe"
